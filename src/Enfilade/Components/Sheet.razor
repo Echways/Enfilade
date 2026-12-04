@@ -7,7 +7,7 @@
 <MudDialog Class="sheet" TitleClass="sheet-head" ContentClass="sheet-body" ActionsClass="sheet-foot">
     <TitleContent>
         <h2>@Dialog.Title</h2>
-        <button type="button" class="link" @onclick="CloseAsync">@EnfiladeText.Close</button>
+        <button type="button" class="link btn-quiet" @onclick="CloseAsync">@EnfiladeText.Close</button>
     </TitleContent>
     <DialogContent>
         <CascadingValue Value="_guard" IsFixed="true">
