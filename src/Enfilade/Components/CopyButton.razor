@@ -2,11 +2,24 @@
 @inject Clipboard Clipboard
 @implements IDisposable
 
-<button type="button" class="@Class" aria-label="@Label" @onclick="CopyAsync">@(_copied ? EnfiladeText.Copied : Text)</button>
+<button type="button" class="@Classes" aria-label="@Label" title="@(IconOnly ? Label : null)" @onclick="CopyAsync">
+    @if (IconOnly)
+    {
+        <span aria-hidden="true"></span>
+    }
+    else
+    {
+        <span class="copy-label" data-copy="@Text" data-copied="@EnfiladeText.Copied" aria-hidden="true">
+            <span>@(_copied ? EnfiladeText.Copied : Text)</span>
+        </span>
+    }
+</button>
+<span class="sr" role="status">@(_copied ? EnfiladeText.Copied : null)</span>
 
 @code {
     private readonly CancellationTokenSource _gone = new();
     private bool _copied;
+    private int _acknowledgment;
 
     [Parameter, EditorRequired]
     public string Value { get; set; } = "";
@@ -20,6 +33,11 @@
     [Parameter]
     public string Class { get; set; } = "link";
 
+    [Parameter]
+    public bool IconOnly { get; set; }
+
+    private string Classes => $"{Class} copy-button{(IconOnly ? " copy-icon" : "")}{(_copied ? " copied" : "")}";
+
     public void Dispose()
     {
         _gone.Cancel();
@@ -28,15 +46,18 @@
 
     private async Task CopyAsync()
     {
-        if (!await Clipboard.CopyAsync(Value))
+        var cancellation = _gone.Token;
+        if (!await Clipboard.CopyAsync(Value) || cancellation.IsCancellationRequested)
             return;
 
+        var acknowledgment = ++_acknowledgment;
         _copied = true;
         StateHasChanged();
         try
         {
-            await Task.Delay(Clipboard.Acknowledged, _gone.Token);
-            _copied = false;
+            await Task.Delay(Clipboard.Acknowledged, cancellation);
+            if (acknowledgment == _acknowledgment)
+                _copied = false;
         }
         catch (OperationCanceledException)
         {

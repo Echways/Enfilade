@@ -12,11 +12,13 @@
 
 <div class="frame">
     <header class="side">
-        <span class="brand">@Options.Value.Brand</span>
-        @if (Options.Value.ShowVersion)
-        {
-            <span class="version">@Words.Format(EnfiladeText.Version, Options.Value.Version ?? LibraryVersion)</span>
-        }
+        <div class="identity">
+            <span class="brand">@Options.Value.Brand</span>
+            @if (Options.Value.ShowVersion)
+            {
+                <span class="version">@Words.Format(EnfiladeText.Version, Options.Value.Version ?? LibraryVersion)</span>
+            }
+        </div>
         <Navigation />
         <AuthorizeView Context="auth">
             <Authorized>
