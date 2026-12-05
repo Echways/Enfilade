@@ -46,6 +46,7 @@
     --on-pigment: #EEEBE5;
     --cloud: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20600%20400'%20preserveAspectRatio='none'%3E%3Cfilter%20id='d'%20filterUnits='userSpaceOnUse'%20x='0'%20y='0'%20width='600'%20height='400'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.018%200.026'%20numOctaves='2'%20seed='7'%20result='n'/%3E%3CfeDisplacementMap%20in='SourceGraphic'%20in2='n'%20scale='50'%20xChannelSelector='R'%20yChannelSelector='G'%20result='r'/%3E%3CfeGaussianBlur%20in='r'%20stdDeviation='16'/%3E%3C/filter%3E%3Crect%20x='90'%20y='80'%20width='420'%20height='240'%20fill='%23000'%20filter='url%28%23d%29'/%3E%3C/svg%3E");
     --control-height: 40px;
+    --control-radius: 8px;
     --gutter: 16px;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -693,9 +694,9 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
     box-sizing: border-box;
     min-height: var(--control-height);
     font: 600 13px/20px var(--sans);
-    padding: 9px 19px;
+    padding: 8px 14px;
     border: 1px solid transparent;
-    border-radius: var(--round);
+    border-radius: var(--control-radius);
     text-align: center;
     text-decoration: none;
     cursor: pointer;
@@ -703,8 +704,12 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
 }
 
 .btn-k {
-    border-color: rgba(255, 255, 255, 0.18);
-    box-shadow: 0 2px 6px color-mix(in oklab, var(--klein) 18%, transparent);
+    border-color: color-mix(in oklab, var(--white) 22%, transparent);
+    box-shadow: inset 0 1px color-mix(in oklab, var(--white) 10%, transparent);
+}
+
+.btn-k.pigment::after {
+    opacity: 0.12;
 }
 
 .btn-k:hover:not(:disabled) {
@@ -717,7 +722,7 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
 
 .btn-danger {
     color: var(--vermilion);
-    border-color: color-mix(in oklab, var(--vermilion) 55%, transparent);
+    border-color: color-mix(in oklab, var(--vermilion) 42%, transparent);
     background: color-mix(in oklab, var(--vermilion) 6%, transparent);
 }
 
@@ -730,14 +735,13 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
 }
 
 button.btn-quiet {
-    padding-inline: 13px;
     color: var(--light);
-    background: var(--wash);
+    background: transparent;
     border-color: var(--rule);
 }
 
 button.btn-quiet:hover:not(:disabled) {
-    background: var(--deep);
+    background: var(--wash);
     border-color: var(--line);
 }
 
@@ -965,19 +969,26 @@ button.btn-quiet:active:not(:disabled) {
     }
 }
 
-.line {
+.line, .mud-input.mud-input-underline, .signin input {
+    --field-focus: var(--glow);
+    --field-border: color-mix(in oklab, var(--line) 89%, var(--light));
     box-sizing: border-box;
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    border-radius: 0;
+    min-height: var(--control-height);
+    background-color: var(--wash);
+    border: 1px solid var(--field-border);
+    border-radius: var(--control-radius);
+    transition: border-color 0.25s var(--spring), box-shadow 0.25s var(--spring);
+}
+
+.line, .signin input, .mud-input.mud-input-underline > .mud-input-root {
+    padding: 7px 11px;
+}
+
+.line {
     color: var(--light);
     caret-color: var(--glow);
     font: 400 15px/24px var(--sans);
-    min-height: var(--control-height);
-    padding: 6px 0 7px;
     outline: none;
-    transition: border-color 0.3s var(--spring);
 }
 
 .line::placeholder {
@@ -985,13 +996,20 @@ button.btn-quiet:active:not(:disabled) {
     opacity: 0.8;
 }
 
-.line:hover {
-    border-bottom-color: var(--mist);
+.line:hover, .mud-input.mud-input-underline:hover:not(.mud-disabled) {
+    border-color: var(--mist);
 }
 
-.line:focus {
-    border-bottom: 2px solid var(--glow);
-    padding-bottom: 6px;
+.line:focus, .mud-input.mud-input-underline:focus-within, .signin input:focus {
+    border-color: var(--field-focus);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--field-focus) 24%, transparent);
+}
+
+@media (forced-colors: active) {
+    input.line:focus-visible, .mud-input.mud-input-underline:focus-within, .signin input:focus-visible {
+        outline: 2px solid Highlight !important;
+        outline-offset: 2px;
+    }
 }
 
 .line::-webkit-search-cancel-button {
@@ -1787,22 +1805,26 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
     height: auto;
 }
 
-.mud-input.mud-input-underline::before {
-    border-bottom: 1px solid var(--line) !important;
+.mud-input.mud-input-underline {
+    align-items: center;
 }
 
-.mud-input.mud-input-underline:hover:not(.mud-disabled)::before {
-    border-bottom: 1px solid var(--mist) !important;
+.mud-input.mud-input-underline::before, .mud-input.mud-input-underline::after {
+    content: none;
 }
 
-.mud-input.mud-input-underline::before {
-    transition: border-color 0.3s var(--spring) !important;
+.mud-input.mud-input-underline > .mud-input-root:focus-visible {
+    outline: none !important;
 }
 
-.mud-input.mud-input-underline::after {
-    border-bottom: 2px solid var(--glow) !important;
-    border-radius: 1px;
-    transition: transform 0.5s var(--spring) !important;
+.mud-input.mud-input-underline.mud-disabled {
+    background-color: transparent;
+    border-color: var(--rule);
+}
+
+.mud-input.mud-input-underline.mud-input-error {
+    --field-focus: var(--vermilion);
+    border-color: var(--field-focus);
 }
 
 .mud-input.mud-disabled {
@@ -1951,11 +1973,11 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
 
 .kf-copy {
     justify-self: start;
-    margin-left: -12px;
-    padding: 4px 12px;
+    min-height: 32px;
+    padding: 5px 11px;
     background: rgba(255, 255, 255, 0.1);
     border: 0;
-    border-radius: 2px;
+    border-radius: var(--control-radius);
     font: 500 13px/20px var(--sans);
     color: var(--white);
     cursor: pointer;
@@ -1964,6 +1986,12 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
 
 .kf-copy:hover {
     background: rgba(255, 255, 255, 0.18);
+}
+
+@media (pointer: coarse) {
+    .kf-copy {
+        min-height: var(--control-height);
+    }
 }
 
 .copy-label {
@@ -1993,12 +2021,20 @@ button.copy-icon {
     width: var(--control-height);
     height: var(--control-height);
     border: 1px solid var(--rule);
-    border-radius: var(--round);
-    background-color: var(--wash);
+    border-radius: var(--control-radius);
+    background-color: transparent;
+    transition: background-color 0.25s var(--spring), border-color 0.25s var(--spring), color 0.25s var(--spring);
+}
+
+@media (pointer: fine) {
+    button.copy-icon {
+        width: 32px;
+        height: 32px;
+    }
 }
 
 button.copy-icon:hover {
-    background-color: var(--deep);
+    background-color: var(--wash);
     border-color: var(--line);
 }
 
@@ -2009,28 +2045,28 @@ button.copy-icon > span::after {
 
 button.copy-icon > span {
     position: relative;
-    width: 18px;
-    height: 18px;
+    width: 14px;
+    height: 14px;
 }
 
 button.copy-icon > span::before,
 button.copy-icon > span::after {
     content: "";
     position: absolute;
-    width: 10px;
-    height: 12px;
-    border: 1.5px solid currentColor;
+    width: 8px;
+    height: 10px;
+    border: 1px solid currentColor;
     border-radius: 2px;
 }
 
 button.copy-icon > span::before {
-    inset: 1px auto auto 6px;
+    inset: 1px auto auto 5px;
     border-bottom-color: transparent;
     border-inline-start-color: transparent;
 }
 
 button.copy-icon > span::after {
-    inset: 5px auto auto 2px;
+    inset: 4px auto auto 2px;
 }
 
 button.copy-icon.copied > span::before {
@@ -2038,8 +2074,8 @@ button.copy-icon.copied > span::before {
 }
 
 button.copy-icon.copied > span::after {
-    inset: 2px auto auto 6px;
-    width: 6px;
+    inset: 1px auto auto 5px;
+    width: 5px;
     border-width: 0 2px 2px 0;
     border-radius: 0;
     transform: rotate(45deg);
@@ -2494,25 +2530,21 @@ a.crumb:hover {
 }
 
 .signin input {
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.5);
-    border-radius: 0;
+    --field-focus: var(--white);
+    --field-border: color-mix(in oklab, var(--white) 48%, transparent);
+    background-color: color-mix(in oklab, var(--night) 16%, transparent);
     color: var(--white);
     caret-color: var(--white);
-    font: 400 17px/28px var(--sans);
-    padding: 4px 0 7px;
+    font: 400 15px/24px var(--sans);
     outline: none;
-    transition: border-color 0.3s var(--spring);
 }
 
 .signin input:hover {
-    border-bottom-color: rgba(255, 255, 255, 0.7);
+    border-color: color-mix(in oklab, var(--white) 70%, transparent);
 }
 
 .signin input:focus {
-    border-bottom: 2px solid var(--white);
-    padding-bottom: 6px;
+    border-color: var(--field-focus);
 }
 
 .signin input:-webkit-autofill,
@@ -2529,11 +2561,11 @@ a.crumb:hover {
     background: var(--white);
     color: var(--klein);
     font: 600 13px/20px var(--sans);
-    padding: 12px 26px;
+    min-height: var(--control-height);
+    padding: 8px 14px;
     border: 0;
-    border-radius: var(--round);
+    border-radius: var(--control-radius);
     cursor: pointer;
-    box-shadow: 0 14px 34px -16px rgba(0, 4, 40, 0.9);
     transition: background-color 0.25s var(--spring), filter 0.25s var(--spring);
 }
 
