@@ -292,7 +292,7 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
     z-index: 1;
     display: block;
     padding: 6px 28px 6px 10px;
-    border-radius: var(--round) 0 0 var(--round);
+    border-radius: 8px;
     color: var(--mist);
     text-decoration: none;
     white-space: nowrap;
@@ -303,8 +303,9 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
     content: "";
     position: absolute;
     box-sizing: border-box;
-    right: -4px;
-    top: calc(50% - 3px);
+    left: 100%;
+    top: 50%;
+    transform: translate(calc(0.5px - 50%), -50%);
     width: 7px;
     height: 7px;
     background: var(--night);
@@ -312,9 +313,25 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
     transition: border-color 0.4s var(--spring);
 }
 
+.nav a::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 11px 0 0;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.nav a:focus-visible {
+    outline-offset: -4px;
+}
+
 .nav a:hover {
-    background-color: var(--wash);
     color: var(--light);
+}
+
+.nav a:hover::after {
+    background-color: var(--wash);
 }
 
 .nav a:hover::before {
@@ -322,9 +339,12 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
 }
 
 .nav a.active {
-    background-color: color-mix(in oklab, var(--glow) 11%, transparent);
     color: var(--light);
     font-weight: 500;
+}
+
+.nav a.active::after {
+    background-color: color-mix(in oklab, var(--glow) 8%, transparent);
 }
 
 .nav a.active::before {
@@ -356,13 +376,13 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
 
 .mark {
     position: absolute;
-    left: 0;
+    left: 100%;
     top: 0;
     z-index: 2;
     width: 9px;
     height: 9px;
     background: var(--glow);
-    transform: translate(calc(var(--x, 0px) + var(--w, 0px) - 4px), calc(var(--y, 0px) + var(--h, 36px) / 2 - 4px));
+    transform: translate(calc(0.5px - 50%), calc(var(--y, 0px) + var(--h, 36px) / 2 - 50%));
     opacity: 0;
 }
 
@@ -584,6 +604,7 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
     }
 
     .mark {
+        left: 0;
         top: auto;
         bottom: 4px;
         width: 18px;
@@ -607,6 +628,14 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
 
     .nav a::before {
         display: none;
+    }
+
+    .nav a::after {
+        right: 0;
+    }
+
+    .nav a.active::after {
+        background-color: color-mix(in oklab, var(--glow) 11%, transparent);
     }
 
     .account {
