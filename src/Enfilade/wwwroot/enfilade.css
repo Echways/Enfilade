@@ -285,6 +285,7 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
 .nav {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
 }
 
@@ -296,7 +297,7 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
     border-radius: 8px;
     color: var(--mist);
     text-decoration: none;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     transition: color 0.4s var(--spring);
 }
 
@@ -372,7 +373,7 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
     font: 400 12px/16px var(--sans);
     letter-spacing: 0.02em;
     color: var(--mist);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .mark {
@@ -452,27 +453,6 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
     bottom: 0;
     width: 1px;
     background: linear-gradient(180deg, var(--axis) calc(100% - 200px), transparent);
-}
-
-.head::before, .pane::before {
-    content: "";
-    position: absolute;
-    box-sizing: border-box;
-    left: calc(-1 * var(--rail) - 3px);
-    width: 7px;
-    height: 7px;
-    background: var(--night);
-    border: 1px solid var(--axis);
-}
-
-.head::before {
-    top: 27px;
-    background: var(--glow);
-    border-color: var(--glow);
-}
-
-.pane::before {
-    top: 11px;
 }
 
 .head {
@@ -591,6 +571,7 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
     .nav a {
         padding: 6px 9px;
         border-radius: var(--round);
+        white-space: nowrap;
     }
 
     .nav-caption {
@@ -658,8 +639,25 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
         top: 28px;
     }
 
+    .head::before, .pane::before {
+        content: "";
+        position: absolute;
+        box-sizing: border-box;
+        left: calc(-1 * var(--rail) - 3px);
+        width: 7px;
+        height: 7px;
+        background: var(--night);
+        border: 1px solid var(--axis);
+    }
+
     .head::before {
         top: 17px;
+        background: var(--glow);
+        border-color: var(--glow);
+    }
+
+    .pane::before {
+        top: 11px;
     }
 
     .title {
