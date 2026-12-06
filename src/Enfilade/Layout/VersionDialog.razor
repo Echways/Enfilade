@@ -1,0 +1,20 @@
+<MudDialog Class="confirm" TitleClass="confirm-head" ContentClass="confirm-body" ActionsClass="confirm-foot">
+    <TitleContent>
+        <h2>@EnfiladeText.CheckForUpdates</h2>
+    </TitleContent>
+    <DialogContent>
+        <p>@Words.Format(EnfiladeText.Version, CurrentVersion)</p>
+        <p role="status">@Status</p>
+        @if (_update?.ReleaseNotes is { IsAbsoluteUri: true, Scheme: "https" } releaseNotes)
+        {
+            <a href="@releaseNotes" target="_blank" rel="noopener noreferrer">@EnfiladeText.ReleaseNotes</a>
+        }
+    </DialogContent>
+    <DialogActions>
+        <button type="button" class="link btn-quiet" @onclick="Dialog.Cancel">@EnfiladeText.Close</button>
+        @if (_update?.InstallAsync is not null && !_requested)
+        {
+            <button type="button" class="btn-k pigment" disabled="@_installing" @onclick="InstallAsync">@EnfiladeText.StartUpdate</button>
+        }
+    </DialogActions>
+</MudDialog>

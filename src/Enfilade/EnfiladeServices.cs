@@ -24,6 +24,7 @@ public static class EnfiladeServices
         if (configure is not null)
             options.Configure(configure);
 
+        services.AddHttpClient(nameof(GitHubVersionUpdates), client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddAuthorizationCore();
         services.AddCascadingAuthenticationState();
         services.AddRazorComponents().AddInteractiveServerComponents();

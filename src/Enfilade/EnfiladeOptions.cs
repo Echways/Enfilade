@@ -16,6 +16,8 @@ public sealed partial class EnfiladeOptions
 
     public string? Version { get; set; }
 
+    public bool CheckForUpdates { get; set; } = true;
+
     public string? Favicon { get; set; }
 
     public string Language { get; set; } = "en";

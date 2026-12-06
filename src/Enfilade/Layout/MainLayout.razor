@@ -1,4 +1,3 @@
-@using System.Reflection
 @inherits LayoutComponentBase
 @inject NavigationManager Navigation
 @inject IJSRuntime Js
@@ -16,7 +15,7 @@
             <span class="brand">@Options.Value.Brand</span>
             @if (Options.Value.ShowVersion)
             {
-                <span class="version">@Words.Format(EnfiladeText.Version, Options.Value.Version ?? LibraryVersion)</span>
+                <VersionLabel />
             }
         </div>
         <Navigation />
@@ -53,9 +52,6 @@
 </div>
 
 @code {
-    private static readonly string LibraryVersion = typeof(MainLayout).Assembly
-        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
-
     private ErrorBoundary? _failure;
     private MudThemeProvider? _themes;
     private MudTheme _theme = default!;

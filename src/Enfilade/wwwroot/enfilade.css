@@ -282,6 +282,21 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
     font: 12px/16px var(--sans);
 }
 
+.version-check {
+    background: none;
+    border: 0;
+    padding-block: 0;
+    padding-left: 0;
+    justify-self: end;
+    cursor: pointer;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+
+.version-check:hover, .version-check:focus-visible {
+    color: var(--light);
+}
+
 .nav {
     position: relative;
     display: grid;
@@ -606,6 +621,10 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
 
     .brand, .version {
         padding-right: 0;
+    }
+
+    .version-check {
+        justify-self: start;
     }
 
     .nav a::before {
