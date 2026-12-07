@@ -210,4 +210,34 @@
   <data name="Finish" xml:space="preserve">
     <value>Готово</value>
   </data>
+  <data name="CheckForUpdates" xml:space="preserve">
+    <value>Проверить обновления</value>
+  </data>
+  <data name="CheckingForUpdates" xml:space="preserve">
+    <value>Проверяем обновления…</value>
+  </data>
+  <data name="UpToDate" xml:space="preserve">
+    <value>Установлена актуальная версия.</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>Доступна версия {0}.</value>
+  </data>
+  <data name="UpdateCheckFailed" xml:space="preserve">
+    <value>Не удалось проверить обновления. Попробуйте позже.</value>
+  </data>
+  <data name="ReleaseNotes" xml:space="preserve">
+    <value>Что нового</value>
+  </data>
+  <data name="StartUpdate" xml:space="preserve">
+    <value>Начать обновление</value>
+  </data>
+  <data name="RequestingUpdate" xml:space="preserve">
+    <value>Запускаем обновление…</value>
+  </data>
+  <data name="UpdateRequested" xml:space="preserve">
+    <value>Запрос на обновление отправлен.</value>
+  </data>
+  <data name="UpdateRequestFailed" xml:space="preserve">
+    <value>Не удалось запустить обновление. Попробуйте ещё раз.</value>
+  </data>
 </root>

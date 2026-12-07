@@ -25,6 +25,7 @@ builder.Services.AddEnfilade(shell => shell.Appearance = Appearance.System);
 | `Brand`               | `Enfilade` | Name in the navigation and document titles.     |
 | `ShowVersion`         | `true`     | Shows the version under the brand.              |
 | `Version`             | —          | Version to display. Defaults to the Enfilade version. |
+| `CheckForUpdates`     | `true`     | Lets users check for updates by clicking the version. |
 | `Favicon`             | —           | Static asset path of the icon.                  |
 | `Language`            | `en`       | Default language. Must be one of `Languages`. |
 | `Languages`           | —           | Languages offered in the switch.                |
@@ -47,3 +48,18 @@ The options are checked when the application starts, so a typo does not wait for
 ## Environments
 
 Because options bind from configuration, per-environment overrides work as usual, for example a different `Brand` in `appsettings.Staging.json` so a staging panel is never mistaken for production.
+
+## Version checks
+
+Clicking the default version checks GitHub for a stable Enfilade release. If you set
+`Version`, the label becomes clickable when you register an update source for your app.
+
+```csharp
+builder.Services.AddScoped<IVersionUpdates, MyVersionUpdates>();
+```
+
+Return `null` from `CheckAsync` when no newer release is available. Return a
+`VersionUpdate` with a version and an HTTPS release notes URL when one is available.
+Use `GitHubVersionUpdates` with an `HttpClient` and an `owner/repo` name to check
+GitHub releases. An optional `InstallAsync` callback runs only when a user clicks
+**Start update**. The host should verify permission inside that callback.

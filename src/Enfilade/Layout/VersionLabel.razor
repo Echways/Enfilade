@@ -1,0 +1,57 @@
+@using System.Reflection
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider Services
+@inject IHttpClientFactory Clients
+@inject IDialogService Dialogs
+@inject IOptions<EnfiladeOptions> Options
+
+@if (_updates is null)
+{
+    <span class="version">@Label</span>
+}
+else
+{
+    <button class="version version-check" type="button" title="@EnfiladeText.CheckForUpdates" @onclick="OpenAsync">@Label</button>
+}
+
+@code {
+    private static readonly string LibraryVersion = typeof(VersionLabel).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+
+    private string Version => Options.Value.Version ?? LibraryVersion;
+    private string Label => Words.Format(EnfiladeText.Version, Version);
+    private IVersionUpdates? _updates;
+    private bool _open;
+
+    protected override void OnInitialized()
+    {
+        if (!Options.Value.CheckForUpdates)
+            return;
+
+        _updates = Services.GetService<IVersionUpdates>();
+        if (_updates is null && Options.Value.Version is null)
+            _updates = new GitHubVersionUpdates(Clients.CreateClient(nameof(GitHubVersionUpdates)), "Echways/Enfilade");
+    }
+
+    private async Task OpenAsync()
+    {
+        if (_open || _updates is null)
+            return;
+
+        _open = true;
+        try
+        {
+            var parameters = new DialogParameters<VersionDialog>
+            {
+                { dialog => dialog.CurrentVersion, Version },
+                { dialog => dialog.Updates, _updates },
+            };
+            var dialog = await Dialogs.ShowAsync<VersionDialog>(EnfiladeText.CheckForUpdates, parameters, ConfirmDialog.Centered);
+            await dialog.Result;
+        }
+        finally
+        {
+            _open = false;
+        }
+    }
+}

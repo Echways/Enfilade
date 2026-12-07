@@ -210,4 +210,34 @@
   <data name="Finish" xml:space="preserve">
     <value>Finish</value>
   </data>
+  <data name="CheckForUpdates" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="CheckingForUpdates" xml:space="preserve">
+    <value>Checking for updates…</value>
+  </data>
+  <data name="UpToDate" xml:space="preserve">
+    <value>You’re up to date.</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>Version {0} is available.</value>
+  </data>
+  <data name="UpdateCheckFailed" xml:space="preserve">
+    <value>Couldn’t check for updates. Try again later.</value>
+  </data>
+  <data name="ReleaseNotes" xml:space="preserve">
+    <value>Release notes</value>
+  </data>
+  <data name="StartUpdate" xml:space="preserve">
+    <value>Start update</value>
+  </data>
+  <data name="RequestingUpdate" xml:space="preserve">
+    <value>Requesting the update…</value>
+  </data>
+  <data name="UpdateRequested" xml:space="preserve">
+    <value>Update requested.</value>
+  </data>
+  <data name="UpdateRequestFailed" xml:space="preserve">
+    <value>Couldn’t start the update. Try again.</value>
+  </data>
 </root>
