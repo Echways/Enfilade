@@ -1559,33 +1559,33 @@ button.btn-quiet:active:not(:disabled) {
     background: var(--rule);
 }
 
-.mud-popover.row-actions-popover.mud-popover-open {
+.mud-popover:is(.row-actions-popover, .account-menu-popover).mud-popover-open {
     transition-property: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .row-actions-popover.mud-popover-open {
-        --row-actions-motion: 160ms var(--ease);
-        animation: row-actions-fade-in var(--row-actions-motion);
+    :is(.row-actions-popover, .account-menu-popover).mud-popover-open {
+        --menu-reveal: 160ms var(--ease);
+        animation: menu-fade-in var(--menu-reveal);
         transform-origin: top right;
     }
 
-    .row-actions-popover[data-mudpopover-flip="top"] {
+    :is(.row-actions-popover, .account-menu-popover)[data-mudpopover-flip="top"] {
         transform-origin: bottom right;
     }
 
-    .row-actions-popover[data-mudpopover-flip="right"] {
+    :is(.row-actions-popover, .account-menu-popover)[data-mudpopover-flip="right"] {
         transform-origin: top left;
     }
 
-    .row-actions-popover[data-mudpopover-flip="top-and-right"] {
+    :is(.row-actions-popover, .account-menu-popover)[data-mudpopover-flip="top-and-right"] {
         transform-origin: bottom left;
     }
 
     /* Keep MudBlazor's measured popover bounds stable during the reveal. */
-    .row-actions-popover.mud-popover-open > .mud-menu-list-wrapper {
+    :is(.row-actions-popover, .account-menu-popover).mud-popover-open > .mud-menu-list-wrapper {
         transform-origin: inherit;
-        animation: row-actions-scale-in var(--row-actions-motion);
+        animation: menu-scale-in var(--menu-reveal);
     }
 }
 
@@ -1595,12 +1595,12 @@ button.btn-quiet:active:not(:disabled) {
     }
 }
 
-@keyframes row-actions-fade-in {
+@keyframes menu-fade-in {
     from { opacity: 0; }
     to { opacity: 1; }
 }
 
-@keyframes row-actions-scale-in {
+@keyframes menu-scale-in {
     from { transform: scale(0.96); }
     to { transform: scale(1); }
 }
