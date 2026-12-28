@@ -2,7 +2,7 @@
 @inject ViewerTime Viewer
 
 <div class="ef-account-block ef-account-invoice-block">
-    <Pane Title="@AccountText.Invoices">
+    <Pane Title="@AccountText.Invoices" Actions="Actions">
         @if (Invoices.Count == 0)
         {
             <p class="ef-account-muted">@AccountText.NoInvoices</p>
@@ -22,7 +22,7 @@
                         <Tag Tone="@status.Tone">@status.Text</Tag>
                         @if (AccountDisplay.Link(invoice.DocumentUrl, Navigation.BaseUri) is { } document)
                         {
-                            <a class="link" href="@document" target="_blank" rel="noopener noreferrer" aria-label="@($"{AccountText.ViewInvoice} {invoice.Number}")">@AccountText.ViewInvoice</a>
+                            <a class="link ef-account-invoice-document" href="@document" target="_blank" rel="noopener noreferrer" aria-label="@($"{AccountText.ViewInvoice} {invoice.Number}")">@AccountText.ViewInvoice</a>
                         }
                     </li>
                 }
@@ -34,4 +34,7 @@
 @code {
     [Parameter, EditorRequired]
     public IReadOnlyList<AccountInvoice> Invoices { get; set; } = [];
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
 }

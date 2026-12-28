@@ -78,6 +78,28 @@ public class AccountTests : PanelContext
         Assert.Empty(panel.FindAll("a"));
     }
 
+    [Fact]
+    public void Profile_prefers_a_host_action_to_the_default_editor_link()
+    {
+        var panel = Render<AccountProfilePanel>(parameters => parameters
+            .Add(component => component.Profile, new("Anna", ManageUrl: new("profile/edit", UriKind.Relative)))
+            .Add(component => component.Actions, "<button>Copy email</button>"));
+
+        Assert.Equal("Copy email", panel.Find("button").TextContent);
+        Assert.Empty(panel.FindAll("a"));
+    }
+
+    [Fact]
+    public void Invoice_history_action_is_available_with_an_empty_recent_list()
+    {
+        var panel = Render<AccountInvoicesPanel>(parameters => parameters
+            .Add(component => component.Invoices, Array.Empty<AccountInvoice>())
+            .Add(component => component.Actions, "<a href=\"invoices\">All invoices</a>"));
+
+        Assert.Equal("All invoices", panel.Find("a").TextContent);
+        Assert.False(string.IsNullOrWhiteSpace(panel.Find("p.ef-account-muted").TextContent));
+    }
+
     private sealed class TestAccountService : IAccountService
     {
         public Task<AccountSnapshot> LoadAsync(ClaimsPrincipal user, CancellationToken cancellationToken) =>

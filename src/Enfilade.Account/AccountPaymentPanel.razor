@@ -1,6 +1,13 @@
 <div class="ef-account-block">
     <Pane Title="@AccountText.PaymentMethod" Actions="Actions">
-        <p class="ef-account-payment">@(PaymentMethod ?? AccountText.NoPaymentMethod)</p>
+        @if (string.IsNullOrWhiteSpace(PaymentMethod))
+        {
+            <p class="ef-account-muted">@AccountText.NoPaymentMethod</p>
+        }
+        else
+        {
+            <p class="ef-account-payment">@PaymentMethod</p>
+        }
     </Pane>
 </div>
 

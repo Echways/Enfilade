@@ -24,7 +24,7 @@
             }
             @if (Snapshot.Subscription?.NextPaymentAt is { } nextPaymentAt)
             {
-                <p>@Viewer.Day(nextPaymentAt)</p>
+                <p><time datetime="@AccountDisplay.Timestamp(nextPaymentAt)">@Viewer.Day(nextPaymentAt)</time></p>
             }
             @if (Snapshot.Subscription is not ({ NextPayment: not null } or { NextPaymentAt: not null }))
             {

@@ -32,4 +32,6 @@
   <data name="Paid" xml:space="preserve"><value>Paid</value></data>
   <data name="Void" xml:space="preserve"><value>Void</value></data>
   <data name="Uncollectible" xml:space="preserve"><value>Uncollectible</value></data>
+  <data name="PastDueHint" xml:space="preserve"><value>Check your payment method and any outstanding invoices.</value></data>
+  <data name="EndingHint" xml:space="preserve"><value>Auto-renewal is off.</value></data>
 </root>
