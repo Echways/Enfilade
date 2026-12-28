@@ -122,6 +122,7 @@ A section is any routable component. A table with search and sorting:
 | [Localization](https://github.com/Echways/Enfilade/blob/main/docs/en/localization.md) | Languages and texts |
 | [Configuration](https://github.com/Echways/Enfilade/blob/main/docs/en/configuration.md) | All options |
 | [Section libraries](https://github.com/Echways/Enfilade/blob/main/docs/en/libraries.md) | Sections as packages |
+- [Customer account](docs/en/account.md) — subscription, billing, invoices and profile.
 | [Runtime behavior](https://github.com/Echways/Enfilade/blob/main/docs/en/runtime.md) | Refreshing, failures, reconnection |
 | [Troubleshooting](https://github.com/Echways/Enfilade/blob/main/docs/en/troubleshooting.md) | Common messages and questions |
 

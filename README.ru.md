@@ -122,6 +122,7 @@ app.Run();
 | [Локализация](https://github.com/Echways/Enfilade/blob/main/docs/ru/localization.md) | Языки и тексты |
 | [Настройка](https://github.com/Echways/Enfilade/blob/main/docs/ru/configuration.md) | Все параметры |
 | [Библиотеки разделов](https://github.com/Echways/Enfilade/blob/main/docs/ru/libraries.md) | Разделы как пакеты |
+- [Личный кабинет](docs/ru/account.md) — подписка, оплата, счета и профиль.
 | [Поведение во время работы](https://github.com/Echways/Enfilade/blob/main/docs/ru/runtime.md) | Обновление, сбои, переподключение |
 | [Частые проблемы](https://github.com/Echways/Enfilade/blob/main/docs/ru/troubleshooting.md) | Типичные сообщения и вопросы |
 
