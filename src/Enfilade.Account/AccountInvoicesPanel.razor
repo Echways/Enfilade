@@ -9,24 +9,20 @@
         }
         else
         {
-            <ul class="ef-account-invoices" role="list">
-                @foreach (var invoice in Invoices.OrderByDescending(invoice => invoice.IssuedAt))
-                {
-                    var status = AccountDisplay.Status(invoice.Status);
-                    <li class="ef-account-invoice">
-                        <div class="ef-account-invoice-id">
-                            <strong>@invoice.Number</strong>
-                            <time datetime="@AccountDisplay.Timestamp(invoice.IssuedAt)">@Viewer.Day(invoice.IssuedAt)</time>
-                        </div>
-                        <span class="ef-account-invoice-total">@AccountDisplay.Money(invoice.Total)</span>
-                        <Tag Tone="@status.Tone">@status.Text</Tag>
-                        @if (AccountDisplay.Link(invoice.DocumentUrl, Navigation.BaseUri) is { } document)
-                        {
-                            <a class="link ef-account-invoice-document" href="@document" target="_blank" rel="noopener noreferrer" aria-label="@($"{AccountText.ViewInvoice} {invoice.Number}")">@AccountText.ViewInvoice</a>
-                        }
-                    </li>
-                }
-            </ul>
+            var ordered = Invoices.OrderByDescending(invoice => invoice.IssuedAt);
+            if (RecentLimit is int limit && limit > 0 && limit < Invoices.Count)
+            {
+                var sorted = ordered.ToArray();
+                @InvoiceList(sorted.Take(limit))
+                <details class="ef-account-invoice-history">
+                    <summary class="ef-account-invoice-toggle">@AccountText.EarlierInvoices</summary>
+                    @InvoiceList(sorted.Skip(limit))
+                </details>
+            }
+            else
+            {
+                @InvoiceList(ordered)
+            }
         }
     </Pane>
 </div>
@@ -37,4 +33,27 @@
 
     [Parameter]
     public RenderFragment? Actions { get; set; }
+
+    [Parameter]
+    public int? RecentLimit { get; set; }
+
+    private RenderFragment InvoiceList(IEnumerable<AccountInvoice> invoices) =>
+        @<ul class="ef-account-invoices" role="list">
+            @foreach (var invoice in invoices)
+            {
+                var status = AccountDisplay.Status(invoice.Status);
+                <li class="ef-account-invoice">
+                    <div class="ef-account-invoice-id">
+                        <strong>@invoice.Number</strong>
+                        <time datetime="@AccountDisplay.Timestamp(invoice.IssuedAt)">@Viewer.Day(invoice.IssuedAt)</time>
+                    </div>
+                    <span class="ef-account-invoice-total">@AccountDisplay.Money(invoice.Total)</span>
+                    <Tag Tone="@status.Tone">@status.Text</Tag>
+                    @if (AccountDisplay.Link(invoice.DocumentUrl, Navigation.BaseUri) is { } document)
+                    {
+                        <a class="link ef-account-invoice-document" href="@document" target="_blank" rel="noopener noreferrer" aria-label="@($"{AccountText.ViewInvoice} {invoice.Number}")">@AccountText.ViewInvoice</a>
+                    }
+                </li>
+            }
+        </ul>;
 }

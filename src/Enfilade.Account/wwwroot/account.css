@@ -137,6 +137,72 @@
     font: 500 13px/20px var(--mono);
 }
 
+.ef-account-invoice-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-block-start: 1px solid var(--rule);
+    color: var(--mist);
+    font: 500 13px/20px var(--sans);
+    list-style: none;
+    cursor: pointer;
+}
+
+.ef-account-invoice-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.ef-account-invoice-toggle:is(:hover, :focus-visible),
+.ef-account-invoice-history[open] > .ef-account-invoice-toggle {
+    color: var(--light);
+    background: var(--wash);
+}
+
+.ef-account-invoice-toggle::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: 2px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+}
+
+.ef-account-invoice-history[open] > .ef-account-invoice-toggle::after {
+    rotate: 225deg;
+}
+
+.ef-account-invoice-history:not([open]) .ef-account-invoices {
+    interactivity: inert;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ef-account-invoice-toggle::after {
+        transition: rotate 220ms var(--ease);
+    }
+
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+        .ef-account-invoice-history::details-content {
+            interpolate-size: allow-keywords;
+            overflow: clip;
+            overflow-clip-margin: 5px;
+            block-size: 0;
+            opacity: 0;
+            transition: block-size 220ms var(--ease), opacity 160ms var(--ease),
+                content-visibility 220ms allow-discrete;
+        }
+
+        .ef-account-invoice-history[open]::details-content {
+            block-size: auto;
+            opacity: 1;
+        }
+    }
+}
+
 @container (max-width: 36rem) {
     .ef-account-invoice {
         grid-template-columns: repeat(2, minmax(0, 1fr));

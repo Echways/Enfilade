@@ -17,6 +17,7 @@
   <data name="PaymentMethod" xml:space="preserve"><value>Способ оплаты</value></data>
   <data name="NoPaymentMethod" xml:space="preserve"><value>Способ оплаты не добавлен</value></data>
   <data name="Invoices" xml:space="preserve"><value>Счета</value></data>
+  <data name="EarlierInvoices" xml:space="preserve"><value>Предыдущие счета</value></data>
   <data name="NoInvoices" xml:space="preserve"><value>Счетов пока нет.</value></data>
   <data name="ViewInvoice" xml:space="preserve"><value>Открыть счёт</value></data>
   <data name="EditProfile" xml:space="preserve"><value>Изменить профиль</value></data>

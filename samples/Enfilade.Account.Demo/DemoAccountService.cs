@@ -33,6 +33,8 @@ internal sealed class DemoCustomer
             new("FW-2026-0124", DateTimeOffset.UtcNow.AddDays(-12), Price, InvoiceStatus.Paid, new("demo/invoice", UriKind.Relative)),
             new("FW-2026-0112", DateTimeOffset.UtcNow.AddDays(-42), Price, InvoiceStatus.Paid),
             new("FW-2026-0103", DateTimeOffset.UtcNow.AddDays(-72), Price, InvoiceStatus.Paid),
+            new("FW-2026-0091", DateTimeOffset.UtcNow.AddDays(-102), Price, InvoiceStatus.Paid),
+            new("FW-2026-0082", DateTimeOffset.UtcNow.AddDays(-132), Price, InvoiceStatus.Paid),
         ],
     };
 
