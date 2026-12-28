@@ -1068,6 +1068,7 @@ button.btn-quiet:active:not(:disabled) {
 
 .catalog {
     --catalog-duration: 220ms;
+    --catalog-response: 140ms;
     min-width: 0;
     padding-block: 4px;
     border-bottom: 1px solid var(--rule);
@@ -1078,7 +1079,7 @@ button.btn-quiet:active:not(:disabled) {
     align-items: center;
     gap: 4px;
     border-radius: var(--round);
-    transition: background-color var(--catalog-duration) var(--ease);
+    transition: background-color var(--catalog-response) var(--ease);
 }
 
 .catalog-head:has(.catalog-toggle[aria-expanded="true"]) {
@@ -1116,7 +1117,7 @@ button.btn-quiet:active:not(:disabled) {
     border-bottom: 1px solid currentColor;
     color: var(--mist);
     transform: rotate(-45deg);
-    transition: color var(--catalog-duration) var(--ease), transform var(--catalog-duration) var(--ease);
+    transition: color var(--catalog-response) var(--ease), transform var(--catalog-response) var(--ease);
 }
 
 .catalog-toggle[aria-expanded="true"] .catalog-chevron {
@@ -1129,6 +1130,11 @@ button.btn-quiet:active:not(:disabled) {
     width: 18px;
     height: 18px;
     color: var(--mist);
+    transition: color var(--catalog-response) var(--ease);
+}
+
+.catalog-toggle[aria-expanded="true"] .catalog-icon {
+    color: var(--light);
 }
 
 .catalog-title {
@@ -1176,7 +1182,11 @@ button.btn-quiet:active:not(:disabled) {
 
 @media (prefers-reduced-motion: no-preference) {
     .catalog-panel {
-        transition: grid-template-rows var(--catalog-duration) var(--ease), opacity var(--catalog-duration) var(--ease);
+        transition: grid-template-rows var(--catalog-duration) var(--ease), opacity var(--catalog-response) var(--ease) 35ms;
+    }
+
+    .catalog-panel[inert] {
+        transition-delay: 0s;
     }
 
     .catalog-content {
@@ -1198,6 +1208,12 @@ button.btn-quiet:active:not(:disabled) {
         .catalog-panel:not([hidden], [inert]) > .catalog-content {
             overflow: clip;
         }
+    }
+
+    /* A quick Tab into the opening panel must reveal the focused control immediately. */
+    .catalog-panel:not([hidden], [inert]):focus-within,
+    .catalog-panel:not([hidden], [inert]):focus-within > .catalog-content {
+        transition: none;
     }
 }
 
