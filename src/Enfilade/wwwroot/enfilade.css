@@ -441,15 +441,39 @@ button.link:hover:not(:disabled), .link:hover:not(:disabled) {
 
 .account-menu .mud-button-root {
     min-width: 0;
-    padding: 0;
+    max-width: 45vw;
+    min-height: 44px;
+    padding: 4px 8px;
+    border-radius: var(--round);
     font: 500 13px/20px var(--sans);
     color: var(--mist);
     background: none;
+    overflow-wrap: anywhere;
 }
 
-.account-menu .mud-button-root:hover {
+.account-menu .mud-button-root:hover,
+.account-menu .mud-button-root[aria-expanded="true"] {
     color: var(--light);
-    background: none;
+    background: var(--wash);
+}
+
+.account-menu .mud-button-icon-end {
+    flex: none;
+    margin-inline: 4px 0;
+}
+
+.account-menu .mud-button-icon-end .mud-icon-root {
+    font-size: 16px;
+}
+
+.account-menu [aria-expanded="true"] .mud-button-icon-end {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .account-menu .mud-button-icon-end {
+        transition: transform 160ms var(--ease);
+    }
 }
 
 .main {
