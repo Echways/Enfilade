@@ -1,0 +1,11 @@
+@page "/login"
+@layout EntranceLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+
+<h1 class="title">Fieldwork</h1>
+<p class="summary">Explore the account with a sample customer and simulated payments.</p>
+<form action="demo/sign-in" method="post">
+    <AntiforgeryToken />
+    <button class="btn-k pigment" type="submit">Open demo account</button>
+</form>

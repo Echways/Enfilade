@@ -1,0 +1,43 @@
+@page "/demo/billing/{Operation}"
+@attribute [Authorize]
+@inject DemoCustomer Customer
+@inject NavigationManager Navigation
+
+<PageHead Title="Demo billing" />
+<Pane Title="@Heading" Hint="These changes only affect the local demo.">
+    <Button OnClick="ApplyAsync" Refresh="false">@Action</Button>
+    <a class="link" href="@ReturnUrl">Back to account</a>
+</Pane>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = default!;
+
+    [Parameter]
+    public string Operation { get; set; } = "";
+
+    private string Heading => Operation switch
+    {
+        nameof(BillingPurpose.Subscribe) => "Choose the Studio plan",
+        nameof(BillingPurpose.ManagePayment) => "Payment method",
+        _ => "Subscription renewal",
+    };
+
+    private string Action => Operation switch
+    {
+        nameof(BillingPurpose.Subscribe) => "Activate the demo subscription",
+        nameof(BillingPurpose.ManagePayment) => "Use the demo Visa",
+        _ => "Toggle automatic renewal",
+    };
+
+    private string ReturnUrl => Operation == nameof(BillingPurpose.ManagePayment) ? "account?tab=billing" : "account?tab=subscription";
+
+    private async Task ApplyAsync()
+    {
+        if (!Enum.TryParse<BillingPurpose>(Operation, out var purpose) || Operation != purpose.ToString())
+            throw new PanelException("This demo action is unavailable.");
+
+        Customer.Apply((await Authentication).User, purpose);
+        Navigation.NavigateTo(ReturnUrl);
+    }
+}

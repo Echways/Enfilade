@@ -1,0 +1,134 @@
+.ef-account {
+    max-width: 880px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ef-account-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: clamp(24px, 5vw, 56px);
+    align-items: start;
+}
+
+.ef-account-overview h2 {
+    margin: 0 0 12px;
+    font: 500 15px/22px var(--sans);
+}
+
+.ef-account-overview p {
+    margin: 0;
+}
+
+.ef-account-overview a {
+    display: block;
+    width: fit-content;
+    margin-top: 16px;
+}
+
+.ef-account-plan {
+    min-height: 225px;
+    padding: clamp(20px, 4vw, 32px);
+    border-radius: var(--round);
+    color: var(--on-pigment);
+    background: var(--pigment);
+    box-shadow: var(--edge);
+}
+
+.ef-account-plan .ef-account-plan-name {
+    margin-bottom: 12px;
+    font: 300 clamp(26px, 4vw, 38px)/1.15 var(--sans);
+    letter-spacing: -0.035em;
+}
+
+.ef-account-plan .link,
+.ef-account-plan .link:hover:not(:disabled) {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.ef-account-plan .link:focus-visible {
+    outline-color: currentColor;
+}
+
+.ef-account-plan .tag {
+    --tone: var(--on-pigment);
+    color: var(--on-pigment);
+}
+
+.ef-account-summary section + section {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+}
+
+.ef-account-summary p + p,
+.ef-account-muted,
+.ef-account-invoice time {
+    color: var(--mist);
+}
+
+.ef-account-summary .ef-account-amount {
+    font: 500 18px/26px var(--mono);
+}
+
+.ef-account .pane {
+    margin-top: 0;
+}
+
+.ef-account .pane + .pane {
+    margin-top: 44px;
+}
+
+.ef-account .pane::before {
+    content: none;
+}
+
+.ef-account-payment {
+    font: 500 15px/24px var(--mono);
+}
+
+.ef-account-invoices {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ef-account-invoice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 10rem) minmax(0, 9rem) minmax(0, 9rem);
+    gap: 8px 16px;
+    align-items: center;
+    justify-items: start;
+    padding: 14px 0;
+    border-top: 1px solid var(--rule);
+}
+
+.ef-account-invoice-id {
+    display: grid;
+    gap: 2px;
+}
+
+.ef-account-invoice time {
+    font-size: 13px;
+}
+
+.ef-account-invoice-total {
+    font: 500 13px/20px var(--mono);
+}
+
+@media (max-width: 700px) {
+    .ef-account-overview {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ef-account-plan {
+        min-height: auto;
+    }
+
+    .ef-account-invoice {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

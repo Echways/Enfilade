@@ -1,0 +1,238 @@
+@using System.Security.Claims
+@using Microsoft.Extensions.Logging
+@implements IDisposable
+@inject IAccountService Service
+@inject NavigationManager Navigation
+@inject ViewerTime Viewer
+@inject ILogger<AccountDashboard> Logger
+
+<div class="ef-account">
+    @if (_loading)
+    {
+        <div role="status">
+            <span class="sr">@AccountText.Loading</span>
+            <Placeholder />
+        </div>
+    }
+    else if (_account is not { } account)
+    {
+        <Notice Tone="Tone.Bad" Title="@AccountText.LoadFailed">
+            <Actions>
+                <Button Kind="ButtonKind.Quiet" OnClick="LoadAsync" Refresh="false">@AccountText.Retry</Button>
+            </Actions>
+        </Notice>
+    }
+    else
+    {
+        <Tabs Name="tab">
+            <Tab Name="overview" Title="@AccountText.Overview">
+                <div class="ef-account-overview">
+                    <section class="ef-account-plan">
+                        <h2>@AccountText.Subscription</h2>
+                        @if (account.Subscription is { } subscription)
+                        {
+                            var status = AccountDisplay.Status(subscription.Status);
+                            <p class="ef-account-plan-name">@subscription.Plan</p>
+                            <Tag Tone="@status.Tone">@status.Text</Tag>
+                        }
+                        else
+                        {
+                            <p class="ef-account-plan-name">@AccountText.NoSubscription</p>
+                        }
+                        <a class="link" href="@TabUrl("subscription")">@AccountText.SubscriptionDetails</a>
+                    </section>
+                    <div class="ef-account-summary">
+                        <section>
+                            <h2>@AccountText.NextPayment</h2>
+                            @if (account.Subscription?.NextPayment is { } nextPayment)
+                            {
+                                <p class="ef-account-amount">@AccountDisplay.Money(nextPayment)</p>
+                            }
+                            @if (account.Subscription?.NextPaymentAt is { } nextPaymentAt)
+                            {
+                                <p>@Viewer.Day(nextPaymentAt)</p>
+                            }
+                            @if (account.Subscription is not ({ NextPayment: not null } or { NextPaymentAt: not null }))
+                            {
+                                <p>@AccountText.NoScheduledPayment</p>
+                            }
+                            <a class="link" href="@TabUrl("billing")">@AccountText.BillingDetails</a>
+                        </section>
+                        <section>
+                            <h2>@AccountText.Profile</h2>
+                            <p>@account.Profile.Name</p>
+                            @if (account.Profile.Email is { } email)
+                            {
+                                <p>@email</p>
+                            }
+                            <a class="link" href="@TabUrl("profile")">@AccountText.ProfileDetails</a>
+                        </section>
+                    </div>
+                </div>
+            </Tab>
+            <Tab Name="subscription" Title="@AccountText.Subscription">
+                <Pane Title="@(account.Subscription?.Plan ?? AccountText.NoSubscription)">
+                    <Actions>
+                        @if (account.CanSubscribe)
+                        {
+                            @BillingButton(BillingPurpose.Subscribe, AccountText.ChoosePlan)
+                        }
+                        @if (account.CanManageSubscription)
+                        {
+                            @BillingButton(BillingPurpose.ManageSubscription, AccountText.ManageSubscription)
+                        }
+                    </Actions>
+                    <ChildContent>
+                        @if (account.Subscription is { } subscription)
+                        {
+                            var status = AccountDisplay.Status(subscription.Status);
+                            <Facts>
+                                <Fact Label="@AccountText.Status"><Tag Tone="@status.Tone">@status.Text</Tag></Fact>
+                                @if (subscription.PeriodEndsAt is { } periodEnds)
+                                {
+                                    <Fact Label="@AccountText.PeriodEnds"><time datetime="@Timestamp(periodEnds)">@Viewer.Day(periodEnds)</time></Fact>
+                                }
+                                @if (subscription.NextPayment is { } amount)
+                                {
+                                    <Fact Label="@AccountText.NextPayment" Value="@AccountDisplay.Money(amount)" />
+                                }
+                                @if (subscription.NextPaymentAt is { } nextAt)
+                                {
+                                    <Fact Label="@AccountText.PaymentDate"><time datetime="@Timestamp(nextAt)">@Viewer.Day(nextAt)</time></Fact>
+                                }
+                            </Facts>
+                        }
+                    </ChildContent>
+                </Pane>
+            </Tab>
+            <Tab Name="billing" Title="@AccountText.Billing">
+                <Pane Title="@AccountText.PaymentMethod">
+                    <Actions>
+                        @if (account.CanManagePayment)
+                        {
+                            @BillingButton(BillingPurpose.ManagePayment, AccountText.ManagePayment)
+                        }
+                    </Actions>
+                    <ChildContent>
+                        <p class="ef-account-payment">@(account.PaymentMethod ?? AccountText.NoPaymentMethod)</p>
+                    </ChildContent>
+                </Pane>
+                <Pane Title="@AccountText.Invoices">
+                    @if (account.Invoices.Count == 0)
+                    {
+                        <p class="ef-account-muted">@AccountText.NoInvoices</p>
+                    }
+                    else
+                    {
+                        <ul class="ef-account-invoices" role="list">
+                            @foreach (var invoice in account.Invoices.OrderByDescending(invoice => invoice.IssuedAt))
+                            {
+                                var status = AccountDisplay.Status(invoice.Status);
+                                <li class="ef-account-invoice">
+                                    <div class="ef-account-invoice-id">
+                                        <strong>@invoice.Number</strong>
+                                        <time datetime="@Timestamp(invoice.IssuedAt)">@Viewer.Day(invoice.IssuedAt)</time>
+                                    </div>
+                                    <span class="ef-account-invoice-total">@AccountDisplay.Money(invoice.Total)</span>
+                                    <Tag Tone="@status.Tone">@status.Text</Tag>
+                                    @if (AccountDisplay.Link(invoice.DocumentUrl, Navigation.BaseUri) is { } document)
+                                    {
+                                        <a class="link" href="@document" target="_blank" rel="noopener noreferrer" aria-label="@($"{AccountText.ViewInvoice} {invoice.Number}")">@AccountText.ViewInvoice</a>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </Pane>
+            </Tab>
+            <Tab Name="profile" Title="@AccountText.Profile">
+                <Pane Title="@AccountText.ProfileDetails">
+                    <Actions>
+                        @if (AccountDisplay.Link(account.Profile.ManageUrl, Navigation.BaseUri) is { } profile)
+                        {
+                            <a class="link" href="@profile" target="_top">@AccountText.EditProfile</a>
+                        }
+                    </Actions>
+                    <ChildContent>
+                        <Facts>
+                            <Fact Label="@AccountText.Name" Value="@account.Profile.Name" />
+                            @if (account.Profile.Email is { } email)
+                            {
+                                <Fact Label="@AccountText.Email" Value="@email" />
+                            }
+                        </Facts>
+                    </ChildContent>
+                </Pane>
+            </Tab>
+        </Tabs>
+    }
+</div>
+
+@code {
+    private readonly CancellationTokenSource _lifetime = new();
+    private AccountSnapshot? _account;
+    private BillingPurpose? _opening;
+    private bool _loading;
+
+    [Parameter, EditorRequired]
+    public ClaimsPrincipal User { get; set; } = default!;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var token = _lifetime.Token;
+        _loading = true;
+        try
+        {
+            var account = await Service.LoadAsync(User, token);
+            token.ThrowIfCancellationRequested();
+            _account = account;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            AccountLog.LoadFailed(Logger, exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OpenAsync(BillingPurpose purpose)
+    {
+        if (_opening is not null)
+            return;
+
+        var token = _lifetime.Token;
+        _opening = purpose;
+        try
+        {
+            var url = await Service.OpenBillingAsync(User, purpose, token);
+            token.ThrowIfCancellationRequested();
+            var destination = AccountDisplay.Link(url, Navigation.BaseUri)
+                ?? throw new InvalidOperationException("The billing service returned an invalid destination.");
+            Navigation.NavigateTo(destination, forceLoad: true);
+        }
+        finally
+        {
+            _opening = null;
+        }
+    }
+
+    private RenderFragment BillingButton(BillingPurpose purpose, string label) =>
+        @<Button OnClick="() => OpenAsync(purpose)" Refresh="false" Busy="@(_opening == purpose)" Disabled="@(_opening is not null)">@label</Button>;
+
+    private string TabUrl(string tab) => Navigation.GetUriWithQueryParameter("tab", tab);
+
+    private static string Timestamp(DateTimeOffset date) => date.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

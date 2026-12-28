@@ -9,6 +9,7 @@
     <Content Remove="xunit.runner.json" />
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\Enfilade\Enfilade.csproj" />
+    <ProjectReference Include="../../src/Enfilade.Account/Enfilade.Account.csproj" />
   </ItemGroup>
 
 </Project>
