@@ -2578,14 +2578,6 @@ a.crumb:hover {
         --size: clamp(32px, 11vw, 56px);
     }
 
-    .wizard {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .wizard-actions {
-        grid-column: 1;
-    }
-
     .block {
         margin-top: 80px;
     }
@@ -3441,6 +3433,16 @@ a.crumb:hover {
 
 .wizard-actions > :last-child {
     margin-left: auto;
+}
+
+@media (max-width: 840px) {
+    .wizard {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wizard-actions {
+        grid-column: 1;
+    }
 }
 
 .banner {
