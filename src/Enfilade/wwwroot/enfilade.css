@@ -1725,6 +1725,10 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
     letter-spacing: -0.01em;
 }
 
+.sheet-head > button {
+    flex-shrink: 0;
+}
+
 .sheet-body.mud-dialog-content {
     flex: 1;
     overflow: auto;
@@ -1989,8 +1993,14 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .mud-dialog-container:has(> .mud-dialog.sheet) {
+        --sheet-motion: 280ms var(--ease);
+    }
+
     .mud-dialog.sheet {
-        animation: sheet-in 0.55s var(--spring) both;
+        --sheet-entry-x: 32px;
+        --sheet-entry-y: 0px;
+        animation: sheet-in var(--sheet-motion);
     }
 
     .mud-dialog.confirm {
@@ -2000,11 +2010,22 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
     .mud-overlay-dialog .mud-overlay-scrim {
         animation: appear 0.35s ease both;
     }
+
+    .mud-dialog-container:has(> .mud-dialog.sheet) > .mud-overlay-dialog .mud-overlay-scrim {
+        animation: sheet-scrim-in var(--sheet-motion);
+    }
 }
 
 @keyframes sheet-in {
     from {
-        transform: translateX(calc(100% + 24px));
+        opacity: 0;
+        transform: translate(var(--sheet-entry-x), var(--sheet-entry-y));
+    }
+}
+
+@keyframes sheet-scrim-in {
+    from {
+        opacity: 0;
     }
 }
 
@@ -2025,6 +2046,10 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
         max-height: calc(100dvh - 32px - var(--safe-top));
         border-radius: var(--pane) var(--pane) 0 0;
         padding-bottom: var(--safe-bottom);
+    }
+
+    .sheet-head > button.btn-quiet {
+        min-height: 44px;
     }
 
     .mud-dialog.confirm {
@@ -2057,7 +2082,12 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
 }
 
 @media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
-    .mud-dialog.sheet, .mud-dialog.confirm {
+    .mud-dialog.sheet {
+        --sheet-entry-x: 0px;
+        --sheet-entry-y: 32px;
+    }
+
+    .mud-dialog.confirm {
         animation: rise 0.5s var(--spring) both;
     }
 }

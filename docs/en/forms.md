@@ -14,6 +14,8 @@ var result = await sheet.Result;
 
 `ShowSheetAsync` opens a side sheet on desktop and a bottom sheet on phones. With the default `form: true`, a click outside the sheet does not close it. Pass `form: false` for read-only details. A sheet component wraps its markup in `Sheet`, which has `ChildContent` and `Actions`.
 
+The sheet moves in from the right edge on desktop and from the bottom edge on phones as the page behind it dims in place. With reduced motion enabled, the sheet and dimmed backdrop appear immediately. Only the body scrolls when the content is long, so the title, close button, and any footer actions stay in view.
+
 For a plain confirmation before an action, `Button` with `Confirm` is shorter; see [Actions](actions.md).
 
 ## Forms
