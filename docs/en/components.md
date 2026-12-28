@@ -119,6 +119,8 @@ Without a `Limit` it shows the number alone.
 
 The open tab is `?tab=history` in the address, so a link opens the page on the right tab and Back works as expected. Two `Tabs` on one page need distinct `Name`s.
 
+After a tab switch, the underline moves to the selected label and the new panel fades in below the stationary tab bar. Opening a direct link or enabling reduced motion skips this animation.
+
 
 ## Row menu
 

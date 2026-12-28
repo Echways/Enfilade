@@ -3055,9 +3055,7 @@ a.crumb:hover {
 }
 
 .tabs .mud-tab {
-    min-width: 0;
-    padding-inline: 0;
-    margin-right: 28px;
+    padding-inline: 14px;
     font: 500 13px/20px var(--sans);
     color: var(--mist);
     text-transform: none;
@@ -3067,12 +3065,56 @@ a.crumb:hover {
     color: var(--light);
 }
 
+.tabs .mud-tab:focus-visible {
+    outline-offset: -3px;
+}
+
 .tabs .mud-tab-slider {
     background: var(--glow);
 }
 
 .tabs .mud-tabs-panels {
     padding-top: 32px;
+}
+
+@media (max-width: 599.98px) {
+    .tabs .mud-tab {
+        padding-inline: 10px;
+    }
+}
+
+.tabs > .mud-tabs-panels > [role="tabpanel"].mud-tab-panel-active:not(.mud-tab-panel-hidden) {
+    display: block;
+}
+
+/* MudBlazor sets the slider transition inline. */
+.tabs > .mud-tabs-tabbar .mud-tab-slider {
+    transition: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .tabs.tabs-switched > .mud-tabs-tabbar .mud-tab-slider {
+        transition: left 200ms var(--ease), width 200ms var(--ease) !important;
+    }
+
+    .tabs.tabs-switched > .mud-tabs-panels > [role="tabpanel"] {
+        animation: tab-panel-reveal 160ms var(--ease);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tabs > .mud-tabs-tabbar .mud-tabs-tabbar-wrapper,
+    .tabs > .mud-tabs-tabbar .mud-tab {
+        transition: none;
+    }
+
+    .tabs > .mud-tabs-tabbar .mud-ripple-effect {
+        display: none;
+    }
+}
+
+@keyframes tab-panel-reveal {
+    from { opacity: 0.78; }
 }
 
 .timeline {
