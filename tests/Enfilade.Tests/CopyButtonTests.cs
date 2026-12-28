@@ -11,8 +11,9 @@ public class CopyButtonTests : PanelContext
             .Add(button => button.Value, "message"));
 
         var label = copy.Find(".copy-label");
-        Assert.Equal("Copy message", label.GetAttribute("data-copy"));
-        Assert.Equal(EnfiladeText.Copied, label.GetAttribute("data-copied"));
+        Assert.Equal("true", label.GetAttribute("aria-hidden"));
+        Assert.Equal("Copy message", label.QuerySelector(".copy-idle")!.TextContent);
+        Assert.Equal(EnfiladeText.Copied, label.QuerySelector(".copy-confirmation")!.TextContent);
         Assert.Empty(copy.Find("[role=status]").TextContent.Trim());
 
         copy.Find("button").Click();
@@ -21,7 +22,7 @@ public class CopyButtonTests : PanelContext
         {
             Assert.Equal(EnfiladeText.Copied, copy.Find("[role=status]").TextContent.Trim());
             Assert.Equal("Copy message", copy.Find("button").GetAttribute("aria-label"));
-            Assert.Equal(EnfiladeText.Copied, copy.Find("button").TextContent.Trim());
+            Assert.Contains("copied", copy.Find("button").ClassList);
         });
     }
 
