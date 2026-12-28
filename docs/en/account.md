@@ -59,6 +59,8 @@ Import `Enfilade.Account` in Razor and render the pieces you need. This excerpt 
 | `AccountSubscriptionPanel` | Plan name, status, period and next payment, with guidance for overdue payment or disabled auto-renewal. Pass `Actions` for operations such as choosing a plan or managing renewal. |
 | `AccountPaymentPanel` | A masked payment method or an empty state. Pass `Actions` to open your payment settings. |
 | `AccountInvoicesPanel` | Recent invoices, newest first, with localized statuses and optional document links. Use `Actions` to link to a full invoice history. |
+
+Set `RecentLimit="3"` to show the three newest invoices and group any remaining supplied invoices under **Earlier invoices**.
 | `AccountProfilePanel` | Name, email and an optional link to the host's profile editor. Pass `Actions` to replace the `ManageUrl` link with your own controls. |
 
 ![Billing and invoices in the Fieldwork demo on a phone](../screenshots/account-billing-mobile.png)

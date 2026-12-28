@@ -69,6 +69,26 @@ public class AccountTests : PanelContext
     }
 
     [Fact]
+    public void Invoice_history_keeps_the_newest_invoices_visible_and_groups_earlier_ones()
+    {
+        var today = DateTimeOffset.UtcNow;
+        var invoices = new AccountInvoice[]
+        {
+            new("INV-1", today.AddDays(-2), new(12.00m, "USD"), InvoiceStatus.Paid),
+            new("INV-3", today, new(12.00m, "USD"), InvoiceStatus.Paid),
+            new("INV-2", today.AddDays(-1), new(12.00m, "USD"), InvoiceStatus.Paid),
+        };
+        var panel = Render<AccountInvoicesPanel>(parameters => parameters
+            .Add(component => component.Invoices, invoices)
+            .Add(component => component.RecentLimit, 1));
+
+        Assert.Equal("INV-3", panel.Find("ul").QuerySelector("strong")?.TextContent);
+        var history = panel.Find("details");
+        Assert.False(history.HasAttribute("open"));
+        Assert.Equal(new[] { "INV-2", "INV-1" }, history.QuerySelectorAll("strong").Select(number => number.TextContent));
+    }
+
+    [Fact]
     public void Profile_rejects_an_insecure_external_destination()
     {
         var panel = Render<AccountProfilePanel>(parameters => parameters

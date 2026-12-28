@@ -17,6 +17,7 @@
   <data name="PaymentMethod" xml:space="preserve"><value>Payment method</value></data>
   <data name="NoPaymentMethod" xml:space="preserve"><value>No payment method on file</value></data>
   <data name="Invoices" xml:space="preserve"><value>Invoices</value></data>
+  <data name="EarlierInvoices" xml:space="preserve"><value>Earlier invoices</value></data>
   <data name="NoInvoices" xml:space="preserve"><value>No invoices yet.</value></data>
   <data name="ViewInvoice" xml:space="preserve"><value>View invoice</value></data>
   <data name="EditProfile" xml:space="preserve"><value>Edit profile</value></data>
