@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Account" xml:space="preserve"><value>Account</value></data>
+  <data name="Subscription" xml:space="preserve"><value>Subscription</value></data>
+  <data name="NoSubscription" xml:space="preserve"><value>No subscription</value></data>
+  <data name="NextPayment" xml:space="preserve"><value>Next payment</value></data>
+  <data name="NoScheduledPayment" xml:space="preserve"><value>No payment scheduled</value></data>
+  <data name="Profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="ProfileDetails" xml:space="preserve"><value>Profile details</value></data>
+  <data name="Status" xml:space="preserve"><value>Status</value></data>
+  <data name="PeriodEnds" xml:space="preserve"><value>Current period ends</value></data>
+  <data name="PaymentDate" xml:space="preserve"><value>Payment date</value></data>
+  <data name="PaymentMethod" xml:space="preserve"><value>Payment method</value></data>
+  <data name="NoPaymentMethod" xml:space="preserve"><value>No payment method on file</value></data>
+  <data name="Invoices" xml:space="preserve"><value>Invoices</value></data>
+  <data name="NoInvoices" xml:space="preserve"><value>No invoices yet.</value></data>
+  <data name="ViewInvoice" xml:space="preserve"><value>View invoice</value></data>
+  <data name="EditProfile" xml:space="preserve"><value>Edit profile</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Email" xml:space="preserve"><value>Email</value></data>
+  <data name="Trialing" xml:space="preserve"><value>Trial</value></data>
+  <data name="Active" xml:space="preserve"><value>Active</value></data>
+  <data name="PastDue" xml:space="preserve"><value>Payment past due</value></data>
+  <data name="Ending" xml:space="preserve"><value>Ends this period</value></data>
+  <data name="Ended" xml:space="preserve"><value>Ended</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Open" xml:space="preserve"><value>Awaiting payment</value></data>
+  <data name="Paid" xml:space="preserve"><value>Paid</value></data>
+  <data name="Void" xml:space="preserve"><value>Void</value></data>
+  <data name="Uncollectible" xml:space="preserve"><value>Uncollectible</value></data>
+</root>

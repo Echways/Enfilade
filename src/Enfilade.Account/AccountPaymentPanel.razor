@@ -1,0 +1,13 @@
+<div class="ef-account-block">
+    <Pane Title="@AccountText.PaymentMethod" Actions="Actions">
+        <p class="ef-account-payment">@(PaymentMethod ?? AccountText.NoPaymentMethod)</p>
+    </Pane>
+</div>
+
+@code {
+    [Parameter]
+    public string? PaymentMethod { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+}

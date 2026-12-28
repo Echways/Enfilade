@@ -46,6 +46,8 @@ dotnet add package Enfilade
 
 Requires .NET 10.
 
+Use [Enfilade.Account](https://github.com/Echways/Enfilade/blob/main/docs/en/account.md) to compose customer pages for subscriptions, payments, invoices and profiles in the same shell.
+
 ## Quick start
 
 ```csharp
@@ -122,6 +124,7 @@ A section is any routable component. A table with search and sorting:
 | [Localization](https://github.com/Echways/Enfilade/blob/main/docs/en/localization.md) | Languages and texts |
 | [Configuration](https://github.com/Echways/Enfilade/blob/main/docs/en/configuration.md) | All options |
 | [Section libraries](https://github.com/Echways/Enfilade/blob/main/docs/en/libraries.md) | Sections as packages |
+| [Customer account](https://github.com/Echways/Enfilade/blob/main/docs/en/account.md) | Razor components and data contracts for building a customer account. |
 | [Runtime behavior](https://github.com/Echways/Enfilade/blob/main/docs/en/runtime.md) | Refreshing, failures, reconnection |
 | [Troubleshooting](https://github.com/Echways/Enfilade/blob/main/docs/en/troubleshooting.md) | Common messages and questions |
 

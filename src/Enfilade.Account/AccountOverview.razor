@@ -1,0 +1,59 @@
+@inject ViewerTime Viewer
+
+<div class="ef-account-block ef-account-overview">
+    <section class="ef-account-plan">
+        <h2>@AccountText.Subscription</h2>
+        @if (Snapshot.Subscription is { } subscription)
+        {
+            var status = AccountDisplay.Status(subscription.Status);
+            <p class="ef-account-plan-name">@subscription.Plan</p>
+            <Tag Tone="@status.Tone">@status.Text</Tag>
+        }
+        else
+        {
+            <p class="ef-account-plan-name">@AccountText.NoSubscription</p>
+        }
+        @SubscriptionLink
+    </section>
+    <div class="ef-account-summary">
+        <section>
+            <h2>@AccountText.NextPayment</h2>
+            @if (Snapshot.Subscription?.NextPayment is { } nextPayment)
+            {
+                <p class="ef-account-amount">@AccountDisplay.Money(nextPayment)</p>
+            }
+            @if (Snapshot.Subscription?.NextPaymentAt is { } nextPaymentAt)
+            {
+                <p>@Viewer.Day(nextPaymentAt)</p>
+            }
+            @if (Snapshot.Subscription is not ({ NextPayment: not null } or { NextPaymentAt: not null }))
+            {
+                <p>@AccountText.NoScheduledPayment</p>
+            }
+            @PaymentLink
+        </section>
+        <section>
+            <h2>@AccountText.Profile</h2>
+            <p>@Snapshot.Profile.Name</p>
+            @if (Snapshot.Profile.Email is { } email)
+            {
+                <p>@email</p>
+            }
+            @ProfileLink
+        </section>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public AccountSnapshot Snapshot { get; set; } = default!;
+
+    [Parameter]
+    public RenderFragment? SubscriptionLink { get; set; }
+
+    [Parameter]
+    public RenderFragment? PaymentLink { get; set; }
+
+    [Parameter]
+    public RenderFragment? ProfileLink { get; set; }
+}

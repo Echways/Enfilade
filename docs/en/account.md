@@ -1,0 +1,79 @@
+# Customer account
+
+[English](account.md) · [Русский](../ru/account.md) · [Documentation](README.md)
+
+`Enfilade.Account` is a Razor component library for building customer pages inside Enfilade. The host chooses the routes, page layout, authorization policies and payment integration. The components use the shell's theme, viewer time zone, and English or Russian labels.
+
+![Customer account overview in the Fieldwork demo](../screenshots/account-overview.png)
+
+## Install and register
+
+```sh
+dotnet add package Enfilade.Account
+```
+
+The package depends on `Enfilade` and targets .NET 10. If the host references `Enfilade` directly, use the same release of both packages.
+
+```csharp
+using Enfilade;
+using Enfilade.Account;
+
+// Configure the host's authentication scheme and authorization.
+builder.Services.AddEnfilade(shell => shell.LoginPath = "login")
+    .AddAccount<CustomerAccountService>()
+    .AddSection<CustomerPage>("Account");
+
+// After UseAuthentication() and UseAuthorization():
+app.MapEnfilade();
+```
+
+`AddAccount<CustomerAccountService>()` loads the stylesheet and registers a scoped `IAccountService` if the host hasn't already registered one. Use `AddAccount()` for just the stylesheet when supplying the data directly. Register each routed page through Enfilade and apply `[Authorize]` or a policy to customer pages. The `/account` route in the demo comes from the demo's `AccountPage`. See [Authentication](authentication.md).
+
+## Compose a page
+
+Import `Enfilade.Account` in Razor and render the pieces you need. This excerpt uses a snapshot that the host has already loaded for the authenticated customer.
+
+```razor
+@using Enfilade.Account
+
+<AccountOverview Snapshot="snapshot" />
+
+<AccountSubscriptionPanel Subscription="snapshot.Subscription" />
+
+<AccountPaymentPanel PaymentMethod="@snapshot.PaymentMethod">
+    <Actions>
+        @if (snapshot.CanManagePayment)
+        {
+            <Button OnClick="OpenPaymentPortalAsync" Refresh="false">Manage payment method</Button>
+        }
+    </Actions>
+</AccountPaymentPanel>
+
+<AccountInvoicesPanel Invoices="snapshot.Invoices" />
+<AccountProfilePanel Profile="snapshot.Profile" />
+```
+
+| Component | Contents and customization |
+| --- | --- |
+| `AccountOverview` | Subscription, next payment and profile summary. The optional `SubscriptionLink`, `PaymentLink` and `ProfileLink` fragments can point to your own pages or tabs. |
+| `AccountSubscriptionPanel` | Plan name, status, period and next payment. Pass `Actions` for operations such as choosing a plan or managing renewal. |
+| `AccountPaymentPanel` | A masked payment method or an empty state. Pass `Actions` to open your payment settings. |
+| `AccountInvoicesPanel` | Recent invoices, newest first, with localized statuses and optional document links. |
+| `AccountProfilePanel` | Name, email and an optional link to the host's profile editor. |
+
+![Billing and invoices in the Fieldwork demo on a phone](../screenshots/account-billing-mobile.png)
+
+## Connect customer data and payments
+
+- `LoadAsync` returns the profile, current subscription, masked payment label and recent invoices. Supply amounts in major currency units as `AccountMoney`, such as `new(24.00m, "USD")`. The decimal scale controls the displayed precision. Limit the invoices to a recent batch at the source.
+- Resolve the customer from the authenticated principal's stable identifier. Check ownership and permissions on every read and action, including requests to invoice and profile endpoints. Use trusted HTTPS destinations or links relative to the application's base path, such as `invoices/42`. Invoice links should enforce access or expire.
+- Use `CanSubscribe`, `CanManageSubscription` and `CanManagePayment` to decide which actions to render. In `OpenBillingAsync`, authorize the operation and create a fresh checkout or portal session. In the action handler, validate the destination against the host's trusted billing origins before navigating. Configure the provider to return to your account page and reload the snapshot on return.
+- If the service uses EF Core, create a context per operation through a factory. A scoped service in an interactive server circuit lives across interactions.
+
+## Run the demo
+
+```sh
+ASPNETCORE_ENVIRONMENT=Development dotnet run --project samples/Enfilade.Account.Demo -- --urls http://127.0.0.1:5186
+```
+
+Open `http://127.0.0.1:5186/account` and sign in with the sample customer. The [demo source](../../samples/Enfilade.Account.Demo) shows how the host puts the components into tabs and handles data loading, checkout and payment changes. Add `--Demo:WithoutSubscription=true` to the application arguments to try the initial checkout flow.

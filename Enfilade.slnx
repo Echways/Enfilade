@@ -1,6 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Enfilade/Enfilade.csproj" />
+    <Project Path="src/Enfilade.Account/Enfilade.Account.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Enfilade.Account.Demo/Enfilade.Account.Demo.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Enfilade.Tests/Enfilade.Tests.csproj" />

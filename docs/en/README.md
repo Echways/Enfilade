@@ -36,5 +36,6 @@ Enfilade is a Blazor Server shell for admin panels. These pages describe every p
 | Page | What is in it |
 | ---- | ------------- |
 | [Section libraries](libraries.md) | Shipping a section as a package. |
+| [Customer account](account.md) | Razor components and data contracts for building a customer account. |
 | [Runtime behavior](runtime.md) | Refreshing, containment of failures, reconnection. |
 | [Troubleshooting](troubleshooting.md) | Startup and first-render messages, common questions. |

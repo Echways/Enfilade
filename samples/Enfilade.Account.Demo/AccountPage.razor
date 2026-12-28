@@ -1,0 +1,12 @@
+@page "/account"
+@attribute [Authorize]
+
+<PageHead Title="@DemoText.Account">
+    <Summary>@DemoText.Summary</Summary>
+</PageHead>
+
+<AuthorizeView>
+    <Authorized>
+        <AccountDashboard @key="context.User" User="context.User" />
+    </Authorized>
+</AuthorizeView>
