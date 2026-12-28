@@ -5,12 +5,16 @@
 <button type="button" class="@Classes" aria-label="@Label" title="@(IconOnly ? Label : null)" @onclick="CopyAsync">
     @if (IconOnly)
     {
-        <span aria-hidden="true"></span>
+        <span class="copy-icon-frame" aria-hidden="true">
+            <span class="copy-idle copy-glyph"></span>
+            <span class="copy-confirmation"></span>
+        </span>
     }
     else
     {
-        <span class="copy-label" data-copy="@Text" data-copied="@EnfiladeText.Copied" aria-hidden="true">
-            <span>@(_copied ? EnfiladeText.Copied : Text)</span>
+        <span class="copy-label" aria-hidden="true">
+            <span class="copy-idle">@Text</span>
+            <span class="copy-confirmation">@EnfiladeText.Copied</span>
         </span>
     }
 </button>

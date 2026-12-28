@@ -2172,22 +2172,20 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
 
 .copy-label {
     display: inline-grid;
+    user-select: none;
 }
 
-.copy-label > span, .copy-label::before, .copy-label::after {
+.copy-label > span {
     grid-area: 1 / 1;
 }
 
-.copy-label::before, .copy-label::after {
-    visibility: hidden;
+.copy-confirmation,
+.copy-button.copied .copy-idle {
+    opacity: 0;
 }
 
-.copy-label::before {
-    content: attr(data-copy);
-}
-
-.copy-label::after {
-    content: attr(data-copied);
+.copy-button.copied .copy-confirmation {
+    opacity: 1;
 }
 
 button.copy-icon {
@@ -2214,47 +2212,68 @@ button.copy-icon:hover {
     border-color: var(--line);
 }
 
-button.copy-icon > span::before,
-button.copy-icon > span::after {
-    box-sizing: border-box;
-}
-
-button.copy-icon > span {
+.copy-icon-frame {
     position: relative;
     width: 14px;
     height: 14px;
 }
 
-button.copy-icon > span::before,
-button.copy-icon > span::after {
-    content: "";
+.copy-icon-frame > span {
     position: absolute;
+    inset: 0;
+}
+
+.copy-glyph::before,
+.copy-glyph::after,
+.copy-icon-frame .copy-confirmation::before {
+    content: "";
+    box-sizing: border-box;
+    position: absolute;
+    border: 1px solid currentColor;
+}
+
+.copy-glyph::before,
+.copy-glyph::after {
     width: 8px;
     height: 10px;
-    border: 1px solid currentColor;
     border-radius: 2px;
 }
 
-button.copy-icon > span::before {
+.copy-glyph::before {
     inset: 1px auto auto 5px;
     border-bottom-color: transparent;
     border-inline-start-color: transparent;
 }
 
-button.copy-icon > span::after {
+.copy-glyph::after {
     inset: 4px auto auto 2px;
 }
 
-button.copy-icon.copied > span::before {
-    content: none;
-}
-
-button.copy-icon.copied > span::after {
+.copy-icon-frame .copy-confirmation::before {
     inset: 1px auto auto 5px;
     width: 5px;
+    height: 10px;
     border-width: 0 2px 2px 0;
-    border-radius: 0;
     transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .copy-button {
+        --copy-feedback-motion: 150ms var(--ease);
+    }
+
+    .copy-button :is(.copy-idle, .copy-confirmation) {
+        transition: opacity var(--copy-feedback-motion);
+    }
+
+    .copy-icon-frame .copy-confirmation {
+        transform: scale(0.8);
+        transition: opacity var(--copy-feedback-motion), transform var(--copy-feedback-motion);
+    }
+
+    .copy-button.copied .copy-icon-frame .copy-confirmation {
+        transform: scale(1);
+    }
 }
 
 .cl {
