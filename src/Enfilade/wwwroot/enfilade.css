@@ -1067,6 +1067,7 @@ button.btn-quiet:active:not(:disabled) {
 }
 
 .catalog {
+    --catalog-duration: 220ms;
     min-width: 0;
     padding-block: 4px;
     border-bottom: 1px solid var(--rule);
@@ -1077,6 +1078,7 @@ button.btn-quiet:active:not(:disabled) {
     align-items: center;
     gap: 4px;
     border-radius: var(--round);
+    transition: background-color var(--catalog-duration) var(--ease);
 }
 
 .catalog-head:has(.catalog-toggle[aria-expanded="true"]) {
@@ -1114,7 +1116,7 @@ button.btn-quiet:active:not(:disabled) {
     border-bottom: 1px solid currentColor;
     color: var(--mist);
     transform: rotate(-45deg);
-    transition: color 0.2s var(--spring), transform 0.2s var(--spring);
+    transition: color var(--catalog-duration) var(--ease), transform var(--catalog-duration) var(--ease);
 }
 
 .catalog-toggle[aria-expanded="true"] .catalog-chevron {
@@ -1152,21 +1154,50 @@ button.btn-quiet:active:not(:disabled) {
     height: 44px;
 }
 
+.catalog-panel:not([hidden]) {
+    display: grid;
+    grid-template-rows: 1fr;
+}
+
+.catalog-panel[inert] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+}
+
+.catalog-content {
+    min-height: 0;
+    min-width: 0;
+}
+
 .catalog-body {
     padding-block: 16px 20px;
     padding-inline: 62px 12px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .catalog-body:not([hidden]) {
-        animation: catalog-in 0.18s var(--spring);
+    .catalog-panel {
+        transition: grid-template-rows var(--catalog-duration) var(--ease), opacity var(--catalog-duration) var(--ease);
     }
-}
 
-@keyframes catalog-in {
-    from {
-        opacity: 0;
-        transform: translateY(-3px);
+    .catalog-content {
+        /* Allow focus rings and positioned content to extend outside the open panel. */
+        transition: overflow 0s var(--catalog-duration) allow-discrete;
+    }
+
+    .catalog-panel[inert] > .catalog-content {
+        overflow: clip;
+        transition: none;
+    }
+
+    @starting-style {
+        .catalog-panel:not([hidden], [inert]) {
+            grid-template-rows: 0fr;
+            opacity: 0;
+        }
+
+        .catalog-panel:not([hidden], [inert]) > .catalog-content {
+            overflow: clip;
+        }
     }
 }
 
