@@ -10,8 +10,10 @@ internal sealed class DemoAccountService(DemoCustomer customer) : IAccountServic
     public Task<Uri> OpenBillingAsync(ClaimsPrincipal user, BillingPurpose purpose, CancellationToken cancellationToken)
     {
         DemoCustomer.EnsureAllowed(customer.Load(user), purpose);
-        return Task.FromResult(new Uri($"demo/billing/{purpose}", UriKind.Relative));
+        return Task.FromResult(new Uri(BillingPath(purpose), UriKind.Relative));
     }
+
+    internal static string BillingPath(BillingPurpose purpose) => $"demo/billing/{purpose}";
 }
 
 internal sealed class DemoCustomer
@@ -47,7 +49,7 @@ internal sealed class DemoCustomer
             return _account;
     }
 
-    internal void Apply(ClaimsPrincipal user, BillingPurpose purpose)
+    internal void Apply(ClaimsPrincipal user, BillingPurpose purpose, bool renew)
     {
         EnsureCustomer(user);
         lock (_gate)
@@ -64,28 +66,30 @@ internal sealed class DemoCustomer
                     CanManagePayment = true,
                 },
                 BillingPurpose.ManagePayment => _account with { PaymentMethod = "Visa •••• 1881" },
-                _ => _account with
+                BillingPurpose.ManageSubscription => _account with
                 {
-                    Subscription = _account.Subscription!.Status == SubscriptionStatus.Ending
-                        ? Studio(_account.Subscription.PeriodEndsAt)
-                        : _account.Subscription with { Status = SubscriptionStatus.Ending, NextPayment = null, NextPaymentAt = null },
+                    Subscription = renew
+                        ? Studio(_account.Subscription!.PeriodEndsAt)
+                        : _account.Subscription! with { Status = SubscriptionStatus.Ending, NextPayment = null, NextPaymentAt = null },
                 },
+                _ => throw new ArgumentOutOfRangeException(nameof(purpose)),
             };
         }
     }
 
     internal static void EnsureAllowed(AccountSnapshot account, BillingPurpose purpose)
     {
-        var allowed = purpose switch
-        {
-            BillingPurpose.Subscribe => account.CanSubscribe,
-            BillingPurpose.ManageSubscription => account.CanManageSubscription,
-            BillingPurpose.ManagePayment => account.CanManagePayment,
-            _ => false,
-        };
-        if (!allowed)
-            throw new PanelException("This demo action is unavailable.");
+        if (!IsAllowed(account, purpose))
+            throw new PanelException(DemoText.BillingUnavailable);
     }
+
+    internal static bool IsAllowed(AccountSnapshot account, BillingPurpose purpose) => purpose switch
+    {
+        BillingPurpose.Subscribe => account.CanSubscribe,
+        BillingPurpose.ManageSubscription => account.CanManageSubscription && account.Subscription is not null,
+        BillingPurpose.ManagePayment => account.CanManagePayment,
+        _ => false,
+    };
 
     private static void EnsureCustomer(ClaimsPrincipal user)
     {

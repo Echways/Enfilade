@@ -26,7 +26,7 @@
         <Tabs Name="tab">
             <Tab Name="overview" Title="@DemoText.Overview">
                 <AccountOverview Snapshot="account">
-                    <SubscriptionLink><a class="link" href="@TabUrl("subscription")">@DemoText.SubscriptionDetails</a></SubscriptionLink>
+                    <SubscriptionLink><a class="link" href="@TabUrl("subscription")">@(account.CanSubscribe ? DemoText.ChoosePlan : DemoText.SubscriptionDetails)</a></SubscriptionLink>
                     <PaymentLink><a class="link" href="@TabUrl("billing")">@DemoText.BillingDetails</a></PaymentLink>
                     <ProfileLink><a class="link" href="@TabUrl("profile")">@DemoText.ProfileDetails</a></ProfileLink>
                 </AccountOverview>
@@ -59,7 +59,14 @@
                 </div>
             </Tab>
             <Tab Name="profile" Title="@DemoText.Profile">
-                <AccountProfilePanel Profile="account.Profile" />
+                <AccountProfilePanel Profile="account.Profile">
+                    <Actions>
+                        @if (account.Profile.Email is { } email)
+                        {
+                            <CopyButton Value="@email" Label="@DemoText.CopyEmail" Text="@DemoText.CopyEmail" />
+                        }
+                    </Actions>
+                </AccountProfilePanel>
             </Tab>
         </Tabs>
     }
@@ -110,7 +117,11 @@
         {
             var url = await Service.OpenBillingAsync(User, purpose, token);
             token.ThrowIfCancellationRequested();
-            Navigation.NavigateTo(url.OriginalString, forceLoad: true);
+            var path = DemoAccountService.BillingPath(purpose);
+            if (!string.Equals(url.OriginalString, path, StringComparison.Ordinal))
+                throw new PanelException(DemoText.BillingUnavailable);
+
+            Navigation.NavigateTo(path, forceLoad: true);
         }
         finally
         {

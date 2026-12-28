@@ -2,42 +2,98 @@
 @attribute [Authorize]
 @inject DemoCustomer Customer
 @inject NavigationManager Navigation
+@inject ViewerTime Viewer
 
-<PageHead Title="Demo billing" />
-<Pane Title="@Heading" Hint="These changes only affect the local demo.">
-    <Button OnClick="ApplyAsync" Refresh="false">@Action</Button>
-    <a class="link" href="@ReturnUrl">Back to account</a>
-</Pane>
+<PageHead Title="@DemoText.DemoBilling">
+    <Summary>@DemoText.DemoBillingHint</Summary>
+</PageHead>
+
+@if (_purpose is { } purpose && _account is { } account)
+{
+    var enableRenewal = account.Subscription?.Status == SubscriptionStatus.Ending;
+    <Pane Title="@Heading(purpose)" Hint="@Hint(purpose, account.Subscription)">
+        <Actions>
+            <a class="link" href="@ReturnUrl(purpose)">@DemoText.BackToAccount</a>
+            <Button OnClick="() => ApplyAsync(purpose, enableRenewal)" Done="@Confirmation(purpose, enableRenewal)" Refresh="false">@Action(purpose, enableRenewal)</Button>
+        </Actions>
+        <ChildContent></ChildContent>
+    </Pane>
+}
+else if (!_loading)
+{
+    <Notice Tone="Tone.Warn" Title="@DemoText.BillingUnavailable">
+        <Actions><a class="link" href="account">@DemoText.BackToAccount</a></Actions>
+    </Notice>
+}
 
 @code {
+    private AccountSnapshot? _account;
+    private BillingPurpose? _purpose;
+    private bool _loading;
+
     [CascadingParameter]
     private Task<AuthenticationState> Authentication { get; set; } = default!;
 
     [Parameter]
     public string Operation { get; set; } = "";
 
-    private string Heading => Operation switch
+    protected override async Task OnParametersSetAsync()
     {
-        nameof(BillingPurpose.Subscribe) => "Choose the Studio plan",
-        nameof(BillingPurpose.ManagePayment) => "Payment method",
-        _ => "Subscription renewal",
+        _purpose = null;
+        _account = null;
+        _loading = true;
+        var operation = Operation;
+        var user = (await Authentication).User;
+        if (!string.Equals(Operation, operation, StringComparison.Ordinal))
+            return;
+
+        if (Enum.TryParse<BillingPurpose>(operation, out var purpose) && operation == purpose.ToString())
+        {
+            var account = Customer.Load(user);
+            if (DemoCustomer.IsAllowed(account, purpose))
+            {
+                _purpose = purpose;
+                _account = account;
+            }
+        }
+
+        _loading = false;
+    }
+
+    private static string Heading(BillingPurpose purpose) => purpose switch
+    {
+        BillingPurpose.Subscribe => DemoText.ChooseStudio,
+        BillingPurpose.ManagePayment => DemoText.PaymentMethod,
+        _ => DemoText.Renewal,
     };
 
-    private string Action => Operation switch
+    private static string Action(BillingPurpose purpose, bool enableRenewal) => purpose switch
     {
-        nameof(BillingPurpose.Subscribe) => "Activate the demo subscription",
-        nameof(BillingPurpose.ManagePayment) => "Use the demo Visa",
-        _ => "Toggle automatic renewal",
+        BillingPurpose.Subscribe => DemoText.ActivateStudio,
+        BillingPurpose.ManagePayment => DemoText.UseDemoVisa,
+        _ => enableRenewal ? DemoText.EnableRenewal : DemoText.DisableRenewal,
     };
 
-    private string ReturnUrl => Operation == nameof(BillingPurpose.ManagePayment) ? "account?tab=billing" : "account?tab=subscription";
-
-    private async Task ApplyAsync()
+    private static string Confirmation(BillingPurpose purpose, bool enableRenewal) => purpose switch
     {
-        if (!Enum.TryParse<BillingPurpose>(Operation, out var purpose) || Operation != purpose.ToString())
-            throw new PanelException("This demo action is unavailable.");
+        BillingPurpose.Subscribe => DemoText.StudioActivated,
+        BillingPurpose.ManagePayment => DemoText.PaymentUpdated,
+        _ => enableRenewal ? DemoText.RenewalEnabled : DemoText.RenewalDisabled,
+    };
 
-        Customer.Apply((await Authentication).User, purpose);
-        Navigation.NavigateTo(ReturnUrl);
+    private string? Hint(BillingPurpose purpose, AccountSubscription? subscription) => (purpose, subscription) switch
+    {
+        (BillingPurpose.ManageSubscription, { Status: SubscriptionStatus.Ending }) => DemoText.RenewalOffHint,
+        (BillingPurpose.ManageSubscription, { PeriodEndsAt: { } end }) => string.Format(System.Globalization.CultureInfo.CurrentCulture, DemoText.RenewalOnHint, Viewer.Day(end)),
+        _ => null,
+    };
+
+    private static string ReturnUrl(BillingPurpose purpose) =>
+        purpose == BillingPurpose.ManagePayment ? "account?tab=billing" : "account?tab=subscription";
+
+    private async Task ApplyAsync(BillingPurpose purpose, bool enableRenewal)
+    {
+        Customer.Apply((await Authentication).User, purpose, enableRenewal);
+        Navigation.NavigateTo(ReturnUrl(purpose));
     }
 }
