@@ -1,28 +1,23 @@
 # Enfilade.Account
 
-A customer account area for an Enfilade Blazor Server host. It adds an account section at `/account` with an overview, subscription, billing, invoices and profile. It uses the host's Enfilade theme, time zone and language (English and Russian).
+Razor components and data contracts for building a customer account in an Enfilade Blazor Server app. Compose an overview, subscription, payment method, invoices and profile in your own pages. The components use the Enfilade theme, viewer time zone, and English or Russian labels.
 
 ```sh
 dotnet add package Enfilade.Account
 ```
 
-Configure authentication and authorization on the host as usual, then add the account section alongside your other pages:
+The package brings in Enfilade as a dependency. Register the account components alongside the rest of your shell.
 
 ```csharp
 using Enfilade;
 using Enfilade.Account;
 
-builder.Services.AddEnfilade(shell =>
-{
-    shell.LoginPath = "login";
-    shell.SignOutPath = "logout";
-})
-.AddAccount<CustomerAccountService>();
-
-// After building the app and adding authentication/authorization middleware:
-app.MapEnfilade();
+// Configure authentication and authorization on the host.
+builder.Services.AddEnfilade()
+    .AddAccount<CustomerAccountService>()
+    .AddSection<CustomerPage>("Account");
 ```
 
-`CustomerAccountService` implements `IAccountService`. Use the authenticated principal's stable identifier to resolve the account and authorize every read and billing action. Provide a masked payment label and recent invoices in `LoadAsync`. In `OpenBillingAsync`, create a fresh checkout or billing portal session for the requested purpose. The host owns authentication, subscription state, payment processing, invoicing and profile changes.
+`CustomerPage` is a Razor page in your app. Give it a route and an authorization policy. `CustomerAccountService` implements `IAccountService` and supplies the signed-in customer's data and billing destinations. Use `AddAccount()` to register the stylesheet when your app supplies data to the components directly.
 
-See the [integration guide](https://github.com/Echways/Enfilade/blob/main/docs/en/account.md) for the service contract and example.
+See the [integration guide and screenshots](https://github.com/Echways/Enfilade/blob/main/docs/en/account.md) for the component parameters and the runnable example.

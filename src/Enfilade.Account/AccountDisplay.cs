@@ -7,6 +7,8 @@ internal static class AccountDisplay
     internal static string Money(AccountMoney money) =>
         money.Amount.ToString($"N{money.Amount.Scale}", CultureInfo.CurrentCulture) + "\u00A0" + money.Currency;
 
+    internal static string Timestamp(DateTimeOffset date) => date.ToString("O", CultureInfo.InvariantCulture);
+
     internal static string? Link(Uri? url, string appBase)
     {
         if (url is null)

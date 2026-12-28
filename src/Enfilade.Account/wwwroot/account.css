@@ -1,14 +1,23 @@
-.ef-account {
-    max-width: 880px;
+.ef-account-block {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
 .ef-account-overview {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: clamp(24px, 5vw, 56px);
-    align-items: start;
+    align-items: flex-start;
+}
+
+.ef-account-plan {
+    flex: 1.4 1 16rem;
+    min-width: 0;
+}
+
+.ef-account-summary {
+    flex: 1 1 16rem;
+    min-width: 0;
 }
 
 .ef-account-overview h2 {
@@ -27,7 +36,6 @@
 }
 
 .ef-account-plan {
-    min-height: 225px;
     padding: clamp(20px, 4vw, 32px);
     border-radius: var(--round);
     color: var(--on-pigment);
@@ -73,15 +81,11 @@
     font: 500 18px/26px var(--mono);
 }
 
-.ef-account .pane {
+.ef-account-block > .pane {
     margin-top: 0;
 }
 
-.ef-account .pane + .pane {
-    margin-top: 44px;
-}
-
-.ef-account .pane::before {
+.ef-account-block > .pane::before {
     content: none;
 }
 
@@ -94,6 +98,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+.ef-account-invoice-block {
+    container-type: inline-size;
 }
 
 .ef-account-invoice {
@@ -119,15 +127,7 @@
     font: 500 13px/20px var(--mono);
 }
 
-@media (max-width: 700px) {
-    .ef-account-overview {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .ef-account-plan {
-        min-height: auto;
-    }
-
+@container (max-width: 36rem) {
     .ef-account-invoice {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }

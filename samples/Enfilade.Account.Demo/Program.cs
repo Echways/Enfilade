@@ -24,7 +24,7 @@ builder.Services.AddEnfilade(shell =>
     shell.ShowVersion = false;
 })
 .AddAccount<DemoAccountService>()
-.AddPages(typeof(Login).Assembly);
+.AddSection<AccountPage>(() => DemoText.Account);
 
 var app = builder.Build();
 app.UseAuthentication();

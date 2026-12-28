@@ -1,0 +1,26 @@
+@inject NavigationManager Navigation
+
+<div class="ef-account-block">
+    <Pane Title="@AccountText.ProfileDetails">
+        <Actions>
+            @if (AccountDisplay.Link(Profile.ManageUrl, Navigation.BaseUri) is { } profile)
+            {
+                <a class="link" href="@profile" target="_top">@AccountText.EditProfile</a>
+            }
+        </Actions>
+        <ChildContent>
+            <Facts>
+                <Fact Label="@AccountText.Name" Value="@Profile.Name" />
+                @if (Profile.Email is { } email)
+                {
+                    <Fact Label="@AccountText.Email" Value="@email" />
+                }
+            </Facts>
+        </ChildContent>
+    </Pane>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public AccountProfile Profile { get; set; } = default!;
+}

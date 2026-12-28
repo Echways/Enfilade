@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <PropertyGroup>
-    <Description>A customer account area for Enfilade with subscription, billing, invoices and profile pages.</Description>
+    <Description>Composable Enfilade components for customer profiles, subscriptions, payments and invoices.</Description>
     <PackageTags>blazor;enfilade;account;subscription;billing;razor</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>

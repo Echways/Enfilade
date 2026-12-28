@@ -8,4 +8,9 @@
     <ProjectReference Include="../../src/Enfilade.Account/Enfilade.Account.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Update="DemoText.resx" StronglyTypedLanguage="CSharp" StronglyTypedClassName="DemoText"
+                      StronglyTypedNamespace="Enfilade.Account.Demo" StronglyTypedFileName="$(IntermediateOutputPath)DemoText.Designer.cs" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,33 @@
+@inject ViewerTime Viewer
+
+<div class="ef-account-block">
+    <Pane Title="@(Subscription?.Plan ?? AccountText.NoSubscription)" Actions="Actions">
+        @if (Subscription is { } subscription)
+        {
+            var status = AccountDisplay.Status(subscription.Status);
+            <Facts>
+                <Fact Label="@AccountText.Status"><Tag Tone="@status.Tone">@status.Text</Tag></Fact>
+                @if (subscription.PeriodEndsAt is { } periodEnds)
+                {
+                    <Fact Label="@AccountText.PeriodEnds"><time datetime="@AccountDisplay.Timestamp(periodEnds)">@Viewer.Day(periodEnds)</time></Fact>
+                }
+                @if (subscription.NextPayment is { } amount)
+                {
+                    <Fact Label="@AccountText.NextPayment" Value="@AccountDisplay.Money(amount)" />
+                }
+                @if (subscription.NextPaymentAt is { } nextAt)
+                {
+                    <Fact Label="@AccountText.PaymentDate"><time datetime="@AccountDisplay.Timestamp(nextAt)">@Viewer.Day(nextAt)</time></Fact>
+                }
+            </Facts>
+        }
+    </Pane>
+</div>
+
+@code {
+    [Parameter]
+    public AccountSubscription? Subscription { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+}

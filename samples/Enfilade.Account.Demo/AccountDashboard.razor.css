@@ -1,0 +1,8 @@
+.demo-account {
+    max-width: 880px;
+}
+
+.demo-billing {
+    display: grid;
+    gap: 44px;
+}

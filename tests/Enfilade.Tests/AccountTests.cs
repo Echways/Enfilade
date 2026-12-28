@@ -2,88 +2,88 @@ using System.Security.Claims;
 using Enfilade.Account;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Enfilade.Tests;
 
 public class AccountTests : PanelContext
 {
-    private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
-
     [Fact]
-    public void Anonymous_visitors_do_not_load_customer_data()
+    public void Registration_adds_styles_and_a_scoped_service_without_registering_pages()
     {
-        AddAuthorization();
-        var service = RegisterService();
+        new EnfiladeBuilder(Services).AddAccount<TestAccountService>();
 
-        var page = Render<AccountPage>();
+        var options = Services.GetRequiredService<IOptions<EnfiladeOptions>>().Value;
+        Assert.Contains("_content/Enfilade.Account/account.css", options.Stylesheets);
+        Assert.Empty(options.Assemblies);
+        Assert.Empty(options.Navigation);
 
-        Assert.Null(service.LoadedFor);
-        Assert.Empty(page.FindAll(".ef-account"));
+        using var first = Services.CreateScope();
+        using var second = Services.CreateScope();
+        var service = first.ServiceProvider.GetRequiredService<IAccountService>();
+        Assert.IsType<TestAccountService>(service);
+        Assert.Same(service, first.ServiceProvider.GetRequiredService<IAccountService>());
+        Assert.NotSame(service, second.ServiceProvider.GetRequiredService<IAccountService>());
     }
 
     [Fact]
-    public void Billing_uses_the_signed_in_customer_and_opens_a_fresh_portal()
+    public void Registration_respects_the_hosts_service()
     {
-        AddAuthorization().SetAuthorized("Anna");
-        var service = RegisterService();
-        Navigation.NavigateTo("account?tab=billing");
+        var existing = new TestAccountService();
+        Services.AddSingleton<IAccountService>(existing);
 
-        var page = Render<AccountPage>();
-        page.WaitForElement(".ef-account-payment");
-        page.Find("button.btn-k").Click();
+        new EnfiladeBuilder(Services).AddAccount<TestAccountService>();
 
-        Assert.Equal("Anna", service.LoadedFor);
-        Assert.Equal(("Anna", BillingPurpose.ManagePayment), service.OpenedFor);
-        Assert.Equal("https://billing.example/session", Navigation.Uri);
+        Assert.Same(existing, Assert.Single(Services.GetServices<IAccountService>()));
     }
 
     [Fact]
-    public void Unsafe_invoice_and_billing_destinations_are_rejected()
+    public void Payment_panel_accepts_a_host_action_without_an_account_service()
     {
-        AddAuthorization().SetAuthorized("Anna");
-        var service = RegisterService();
-        service.BillingUrl = new("http://billing.example/portal");
-        Navigation.NavigateTo("account?tab=billing");
+        new EnfiladeBuilder(Services).AddAccount();
+        var panel = Render<AccountPaymentPanel>(parameters => parameters
+            .Add(component => component.PaymentMethod, "Visa •••• 4242")
+            .Add(component => component.Actions, "<button>Update card</button>"));
 
-        var page = Render<AccountPage>();
-        var invoice = page.WaitForElement(".ef-account-invoice");
-        Assert.Empty(invoice.QuerySelectorAll("a"));
-
-        page.Find("button.btn-k").Click();
-
-        Assert.EndsWith("/account?tab=billing", Navigation.Uri);
-        Assert.NotEmpty(Snackbar.ShownSnackbars);
+        Assert.Contains("Visa •••• 4242", panel.Markup);
+        Assert.Equal("Update card", panel.Find("button").TextContent);
+        Assert.Null(Services.GetService<IAccountService>());
     }
 
-    private TestAccountService RegisterService()
+    [Fact]
+    public void Invoices_sort_newest_first_and_only_render_safe_links()
     {
-        var service = new TestAccountService();
-        Services.AddSingleton<IAccountService>(service);
-        return service;
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var today = DateTimeOffset.UtcNow;
+        var invoices = new AccountInvoice[]
+        {
+            new("INV-1", today.AddDays(-1), new(12.00m, "USD"), InvoiceStatus.Paid, new("javascript:void(0)")),
+            new("INV-2", today, new(40.00m, "USD"), InvoiceStatus.Paid, new("invoices/2", UriKind.Relative)),
+        };
+
+        var panel = Render<AccountInvoicesPanel>(parameters => parameters.Add(component => component.Invoices, invoices));
+
+        Assert.Collection(panel.FindAll("li"),
+            item => Assert.Equal(navigation.BaseUri + "invoices/2", item.QuerySelector("a")?.GetAttribute("href")),
+            item => Assert.Empty(item.QuerySelectorAll("a")));
+    }
+
+    [Fact]
+    public void Profile_rejects_an_insecure_external_destination()
+    {
+        var panel = Render<AccountProfilePanel>(parameters => parameters
+            .Add(component => component.Profile, new("Anna", ManageUrl: new("http://profile.example"))));
+
+        Assert.Contains("Anna", panel.Markup);
+        Assert.Empty(panel.FindAll("a"));
     }
 
     private sealed class TestAccountService : IAccountService
     {
-        public string? LoadedFor { get; private set; }
+        public Task<AccountSnapshot> LoadAsync(ClaimsPrincipal user, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
-        public (string? User, BillingPurpose Purpose)? OpenedFor { get; private set; }
-
-        public Uri BillingUrl { get; set; } = new("https://billing.example/session");
-
-        public Task<AccountSnapshot> LoadAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
-        {
-            LoadedFor = user.Identity?.Name;
-            return Task.FromResult(new AccountSnapshot(new("Anna"))
-            {
-                CanManagePayment = true,
-                Invoices = [new("INV-1", DateTimeOffset.UtcNow, new(12.00m, "USD"), InvoiceStatus.Paid, new("javascript:void(0)"))],
-            });
-        }
-
-        public Task<Uri> OpenBillingAsync(ClaimsPrincipal user, BillingPurpose purpose, CancellationToken cancellationToken)
-        {
-            OpenedFor = (user.Identity?.Name, purpose);
-            return Task.FromResult(BillingUrl);
-        }
+        public Task<Uri> OpenBillingAsync(ClaimsPrincipal user, BillingPurpose purpose, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 }

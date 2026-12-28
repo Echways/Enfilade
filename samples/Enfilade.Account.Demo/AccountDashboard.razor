@@ -1,0 +1,131 @@
+@using System.Security.Claims
+@using Microsoft.Extensions.Logging
+@implements IDisposable
+@inject IAccountService Service
+@inject NavigationManager Navigation
+@inject ILogger<AccountDashboard> Logger
+
+<div class="demo-account">
+    @if (_loading)
+    {
+        <div role="status">
+            <span class="sr">@DemoText.Loading</span>
+            <Placeholder />
+        </div>
+    }
+    else if (_account is not { } account)
+    {
+        <Notice Tone="Tone.Bad" Title="@DemoText.LoadFailed">
+            <Actions>
+                <Button Kind="ButtonKind.Quiet" OnClick="LoadAsync" Refresh="false">@DemoText.Retry</Button>
+            </Actions>
+        </Notice>
+    }
+    else
+    {
+        <Tabs Name="tab">
+            <Tab Name="overview" Title="@DemoText.Overview">
+                <AccountOverview Snapshot="account">
+                    <SubscriptionLink><a class="link" href="@TabUrl("subscription")">@DemoText.SubscriptionDetails</a></SubscriptionLink>
+                    <PaymentLink><a class="link" href="@TabUrl("billing")">@DemoText.BillingDetails</a></PaymentLink>
+                    <ProfileLink><a class="link" href="@TabUrl("profile")">@DemoText.ProfileDetails</a></ProfileLink>
+                </AccountOverview>
+            </Tab>
+            <Tab Name="subscription" Title="@DemoText.Subscription">
+                <AccountSubscriptionPanel Subscription="account.Subscription">
+                    <Actions>
+                        @if (account.CanSubscribe)
+                        {
+                            @BillingButton(BillingPurpose.Subscribe, DemoText.ChoosePlan)
+                        }
+                        @if (account.CanManageSubscription)
+                        {
+                            @BillingButton(BillingPurpose.ManageSubscription, DemoText.ManageSubscription)
+                        }
+                    </Actions>
+                </AccountSubscriptionPanel>
+            </Tab>
+            <Tab Name="billing" Title="@DemoText.Billing">
+                <div class="demo-billing">
+                    <AccountPaymentPanel PaymentMethod="@account.PaymentMethod">
+                        <Actions>
+                            @if (account.CanManagePayment)
+                            {
+                                @BillingButton(BillingPurpose.ManagePayment, DemoText.ManagePayment)
+                            }
+                        </Actions>
+                    </AccountPaymentPanel>
+                    <AccountInvoicesPanel Invoices="account.Invoices" />
+                </div>
+            </Tab>
+            <Tab Name="profile" Title="@DemoText.Profile">
+                <AccountProfilePanel Profile="account.Profile" />
+            </Tab>
+        </Tabs>
+    }
+</div>
+
+@code {
+    private readonly CancellationTokenSource _lifetime = new();
+    private AccountSnapshot? _account;
+    private BillingPurpose? _opening;
+    private bool _loading;
+
+    [Parameter, EditorRequired]
+    public ClaimsPrincipal User { get; set; } = default!;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var token = _lifetime.Token;
+        _loading = true;
+        try
+        {
+            var account = await Service.LoadAsync(User, token);
+            token.ThrowIfCancellationRequested();
+            _account = account;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            AccountLog.LoadFailed(Logger, exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OpenAsync(BillingPurpose purpose)
+    {
+        if (_opening is not null)
+            return;
+
+        var token = _lifetime.Token;
+        _opening = purpose;
+        try
+        {
+            var url = await Service.OpenBillingAsync(User, purpose, token);
+            token.ThrowIfCancellationRequested();
+            Navigation.NavigateTo(url.OriginalString, forceLoad: true);
+        }
+        finally
+        {
+            _opening = null;
+        }
+    }
+
+    private RenderFragment BillingButton(BillingPurpose purpose, string label) =>
+        @<Button OnClick="() => OpenAsync(purpose)" Refresh="false" Busy="@(_opening == purpose)" Disabled="@(_opening is not null)">@label</Button>;
+
+    private string TabUrl(string tab) => Navigation.GetUriWithQueryParameter("tab", tab);
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

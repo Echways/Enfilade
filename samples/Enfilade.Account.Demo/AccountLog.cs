@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace Enfilade.Account;
+namespace Enfilade.Account.Demo;
 
 internal static partial class AccountLog
 {

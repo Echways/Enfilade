@@ -5,27 +5,16 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="Account" xml:space="preserve"><value>Личный кабинет</value></data>
-  <data name="Summary" xml:space="preserve"><value>Подписка, платежи и данные профиля.</value></data>
-  <data name="Loading" xml:space="preserve"><value>Загружаем личный кабинет</value></data>
-  <data name="LoadFailed" xml:space="preserve"><value>Не удалось загрузить личный кабинет.</value></data>
-  <data name="Retry" xml:space="preserve"><value>Повторить</value></data>
-  <data name="Overview" xml:space="preserve"><value>Обзор</value></data>
   <data name="Subscription" xml:space="preserve"><value>Подписка</value></data>
   <data name="NoSubscription" xml:space="preserve"><value>Нет подписки</value></data>
-  <data name="SubscriptionDetails" xml:space="preserve"><value>Подробнее о подписке</value></data>
   <data name="NextPayment" xml:space="preserve"><value>Следующий платёж</value></data>
   <data name="NoScheduledPayment" xml:space="preserve"><value>Платёж не запланирован</value></data>
-  <data name="Billing" xml:space="preserve"><value>Оплата</value></data>
-  <data name="BillingDetails" xml:space="preserve"><value>К оплате и счетам</value></data>
   <data name="Profile" xml:space="preserve"><value>Профиль</value></data>
   <data name="ProfileDetails" xml:space="preserve"><value>Данные профиля</value></data>
-  <data name="ChoosePlan" xml:space="preserve"><value>Выбрать тариф</value></data>
-  <data name="ManageSubscription" xml:space="preserve"><value>Управлять подпиской</value></data>
   <data name="Status" xml:space="preserve"><value>Статус</value></data>
   <data name="PeriodEnds" xml:space="preserve"><value>Текущий период до</value></data>
   <data name="PaymentDate" xml:space="preserve"><value>Дата платежа</value></data>
   <data name="PaymentMethod" xml:space="preserve"><value>Способ оплаты</value></data>
-  <data name="ManagePayment" xml:space="preserve"><value>Управлять способом оплаты</value></data>
   <data name="NoPaymentMethod" xml:space="preserve"><value>Способ оплаты не добавлен</value></data>
   <data name="Invoices" xml:space="preserve"><value>Счета</value></data>
   <data name="NoInvoices" xml:space="preserve"><value>Счетов пока нет.</value></data>

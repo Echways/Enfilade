@@ -1,0 +1,37 @@
+@inject NavigationManager Navigation
+@inject ViewerTime Viewer
+
+<div class="ef-account-block ef-account-invoice-block">
+    <Pane Title="@AccountText.Invoices">
+        @if (Invoices.Count == 0)
+        {
+            <p class="ef-account-muted">@AccountText.NoInvoices</p>
+        }
+        else
+        {
+            <ul class="ef-account-invoices" role="list">
+                @foreach (var invoice in Invoices.OrderByDescending(invoice => invoice.IssuedAt))
+                {
+                    var status = AccountDisplay.Status(invoice.Status);
+                    <li class="ef-account-invoice">
+                        <div class="ef-account-invoice-id">
+                            <strong>@invoice.Number</strong>
+                            <time datetime="@AccountDisplay.Timestamp(invoice.IssuedAt)">@Viewer.Day(invoice.IssuedAt)</time>
+                        </div>
+                        <span class="ef-account-invoice-total">@AccountDisplay.Money(invoice.Total)</span>
+                        <Tag Tone="@status.Tone">@status.Text</Tag>
+                        @if (AccountDisplay.Link(invoice.DocumentUrl, Navigation.BaseUri) is { } document)
+                        {
+                            <a class="link" href="@document" target="_blank" rel="noopener noreferrer" aria-label="@($"{AccountText.ViewInvoice} {invoice.Number}")">@AccountText.ViewInvoice</a>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </Pane>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<AccountInvoice> Invoices { get; set; } = [];
+}

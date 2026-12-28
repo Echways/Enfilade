@@ -5,27 +5,16 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="Account" xml:space="preserve"><value>Account</value></data>
-  <data name="Summary" xml:space="preserve"><value>Your subscription, payments and profile.</value></data>
-  <data name="Loading" xml:space="preserve"><value>Loading your account</value></data>
-  <data name="LoadFailed" xml:space="preserve"><value>Could not load your account.</value></data>
-  <data name="Retry" xml:space="preserve"><value>Try again</value></data>
-  <data name="Overview" xml:space="preserve"><value>Overview</value></data>
   <data name="Subscription" xml:space="preserve"><value>Subscription</value></data>
   <data name="NoSubscription" xml:space="preserve"><value>No subscription</value></data>
-  <data name="SubscriptionDetails" xml:space="preserve"><value>Subscription details</value></data>
   <data name="NextPayment" xml:space="preserve"><value>Next payment</value></data>
   <data name="NoScheduledPayment" xml:space="preserve"><value>No payment scheduled</value></data>
-  <data name="Billing" xml:space="preserve"><value>Billing</value></data>
-  <data name="BillingDetails" xml:space="preserve"><value>Payment details</value></data>
   <data name="Profile" xml:space="preserve"><value>Profile</value></data>
   <data name="ProfileDetails" xml:space="preserve"><value>Profile details</value></data>
-  <data name="ChoosePlan" xml:space="preserve"><value>Choose a plan</value></data>
-  <data name="ManageSubscription" xml:space="preserve"><value>Manage subscription</value></data>
   <data name="Status" xml:space="preserve"><value>Status</value></data>
   <data name="PeriodEnds" xml:space="preserve"><value>Current period ends</value></data>
   <data name="PaymentDate" xml:space="preserve"><value>Payment date</value></data>
   <data name="PaymentMethod" xml:space="preserve"><value>Payment method</value></data>
-  <data name="ManagePayment" xml:space="preserve"><value>Manage payment method</value></data>
   <data name="NoPaymentMethod" xml:space="preserve"><value>No payment method on file</value></data>
   <data name="Invoices" xml:space="preserve"><value>Invoices</value></data>
   <data name="NoInvoices" xml:space="preserve"><value>No invoices yet.</value></data>
