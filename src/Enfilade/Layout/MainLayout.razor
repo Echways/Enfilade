@@ -130,7 +130,9 @@
                     <button type="button" @onclick="SignOut">@EnfiladeText.SignOut</button>
                 }
             </div>
-            <MudMenu Class="account-menu" Label="@(name ?? (_language is { } shown ? LanguageChoice.Title(shown) : EnfiladeText.Account))" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+            <MudMenu Class="account-menu" PopoverClass="account-menu-popover" EndIcon="@Icons.Material.Filled.ExpandMore" Ripple="false"
+                     Label="@(name ?? (_language is { } shown ? LanguageChoice.Title(shown) : EnfiladeText.Account))"
+                     AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
                 @foreach (var link in Options.Value.AccountLinks)
                 {
                     <MudMenuItem Href="@link.Href">@link.Title()</MudMenuItem>
