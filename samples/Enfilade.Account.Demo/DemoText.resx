@@ -19,4 +19,24 @@
   <data name="ChoosePlan" xml:space="preserve"><value>Choose a plan</value></data>
   <data name="ManageSubscription" xml:space="preserve"><value>Manage subscription</value></data>
   <data name="ManagePayment" xml:space="preserve"><value>Manage payment method</value></data>
+  <data name="DemoLoginSummary" xml:space="preserve"><value>Explore a sample account with simulated payments.</value></data>
+  <data name="DemoSignIn" xml:space="preserve"><value>Open demo account</value></data>
+  <data name="DemoBilling" xml:space="preserve"><value>Demo billing</value></data>
+  <data name="DemoBillingHint" xml:space="preserve"><value>Changes apply only to this demo.</value></data>
+  <data name="BackToAccount" xml:space="preserve"><value>Back to account</value></data>
+  <data name="ChooseStudio" xml:space="preserve"><value>Choose the Studio plan</value></data>
+  <data name="ActivateStudio" xml:space="preserve"><value>Activate Studio</value></data>
+  <data name="PaymentMethod" xml:space="preserve"><value>Payment method</value></data>
+  <data name="UseDemoVisa" xml:space="preserve"><value>Use Visa •••• 1881</value></data>
+  <data name="Renewal" xml:space="preserve"><value>Subscription renewal</value></data>
+  <data name="DisableRenewal" xml:space="preserve"><value>Turn off auto-renewal</value></data>
+  <data name="EnableRenewal" xml:space="preserve"><value>Resume auto-renewal</value></data>
+  <data name="RenewalOnHint" xml:space="preserve"><value>If you turn off auto-renewal, your access continues until {0}.</value></data>
+  <data name="RenewalOffHint" xml:space="preserve"><value>Resume auto-renewal to keep your subscription after this period.</value></data>
+  <data name="BillingUnavailable" xml:space="preserve"><value>This billing action is unavailable.</value></data>
+  <data name="CopyEmail" xml:space="preserve"><value>Copy email</value></data>
+  <data name="StudioActivated" xml:space="preserve"><value>Studio is active.</value></data>
+  <data name="PaymentUpdated" xml:space="preserve"><value>Payment method updated.</value></data>
+  <data name="RenewalEnabled" xml:space="preserve"><value>Auto-renewal is on.</value></data>
+  <data name="RenewalDisabled" xml:space="preserve"><value>Auto-renewal is off.</value></data>
 </root>

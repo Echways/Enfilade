@@ -32,4 +32,6 @@
   <data name="Paid" xml:space="preserve"><value>Оплачен</value></data>
   <data name="Void" xml:space="preserve"><value>Аннулирован</value></data>
   <data name="Uncollectible" xml:space="preserve"><value>Не подлежит взысканию</value></data>
+  <data name="PastDueHint" xml:space="preserve"><value>Проверьте способ оплаты и неоплаченные счета.</value></data>
+  <data name="EndingHint" xml:space="preserve"><value>Автопродление отключено.</value></data>
 </root>

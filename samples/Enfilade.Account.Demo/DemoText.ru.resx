@@ -19,4 +19,24 @@
   <data name="ChoosePlan" xml:space="preserve"><value>Выбрать тариф</value></data>
   <data name="ManageSubscription" xml:space="preserve"><value>Управлять подпиской</value></data>
   <data name="ManagePayment" xml:space="preserve"><value>Управлять способом оплаты</value></data>
+  <data name="DemoLoginSummary" xml:space="preserve"><value>Посмотрите, как устроен личный кабинет, на примере тестового клиента.</value></data>
+  <data name="DemoSignIn" xml:space="preserve"><value>Открыть демо-кабинет</value></data>
+  <data name="DemoBilling" xml:space="preserve"><value>Оплата в демо</value></data>
+  <data name="DemoBillingHint" xml:space="preserve"><value>Изменения действуют только в этом демо.</value></data>
+  <data name="BackToAccount" xml:space="preserve"><value>Вернуться в кабинет</value></data>
+  <data name="ChooseStudio" xml:space="preserve"><value>Выбор тарифа Studio</value></data>
+  <data name="ActivateStudio" xml:space="preserve"><value>Подключить Studio</value></data>
+  <data name="PaymentMethod" xml:space="preserve"><value>Способ оплаты</value></data>
+  <data name="UseDemoVisa" xml:space="preserve"><value>Выбрать Visa •••• 1881</value></data>
+  <data name="Renewal" xml:space="preserve"><value>Продление подписки</value></data>
+  <data name="DisableRenewal" xml:space="preserve"><value>Отключить автопродление</value></data>
+  <data name="EnableRenewal" xml:space="preserve"><value>Возобновить автопродление</value></data>
+  <data name="RenewalOnHint" xml:space="preserve"><value>Если отключить автопродление, доступ сохранится до {0}.</value></data>
+  <data name="RenewalOffHint" xml:space="preserve"><value>Возобновите автопродление, чтобы подписка действовала и после текущего периода.</value></data>
+  <data name="BillingUnavailable" xml:space="preserve"><value>Это действие с подпиской или оплатой недоступно.</value></data>
+  <data name="CopyEmail" xml:space="preserve"><value>Скопировать почту</value></data>
+  <data name="StudioActivated" xml:space="preserve"><value>Тариф Studio подключён.</value></data>
+  <data name="PaymentUpdated" xml:space="preserve"><value>Способ оплаты обновлён.</value></data>
+  <data name="RenewalEnabled" xml:space="preserve"><value>Автопродление включено.</value></data>
+  <data name="RenewalDisabled" xml:space="preserve"><value>Автопродление отключено.</value></data>
 </root>

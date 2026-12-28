@@ -93,6 +93,11 @@
     font: 500 15px/24px var(--mono);
 }
 
+.ef-account-payment,
+.ef-account-muted {
+    margin: 0;
+}
+
 .ef-account-invoices {
     display: grid;
     margin: 0;
@@ -106,12 +111,17 @@
 
 .ef-account-invoice {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 10rem) minmax(0, 9rem) minmax(0, 9rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 8rem) minmax(0, 9rem) minmax(0, 8rem);
     gap: 8px 16px;
     align-items: center;
     justify-items: start;
     padding: 14px 0;
     border-top: 1px solid var(--rule);
+}
+
+.ef-account-invoice-document {
+    justify-self: end;
+    text-align: end;
 }
 
 .ef-account-invoice-id {
@@ -130,5 +140,10 @@
 @container (max-width: 36rem) {
     .ef-account-invoice {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ef-account-invoice-total {
+        justify-self: end;
+        text-align: end;
     }
 }
