@@ -1067,8 +1067,9 @@ button.btn-quiet:active:not(:disabled) {
 }
 
 .catalog {
-    --catalog-duration: 220ms;
-    --catalog-response: 140ms;
+    --catalog-open: 240ms;
+    --catalog-close: 180ms;
+    --catalog-response: 120ms;
     min-width: 0;
     padding-block: 4px;
     border-bottom: 1px solid var(--rule);
@@ -1079,10 +1080,15 @@ button.btn-quiet:active:not(:disabled) {
     align-items: center;
     gap: 4px;
     border-radius: var(--round);
-    transition: background-color var(--catalog-response) var(--ease);
 }
 
-.catalog-head:has(.catalog-toggle[aria-expanded="true"]) {
+.catalog-head:has(+ .catalog-panel:not([hidden])) {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.catalog-head:has(+ .catalog-panel:not([inert])),
+.catalog-panel:not([inert]) {
     background: var(--wash);
 }
 
@@ -1101,7 +1107,6 @@ button.btn-quiet:active:not(:disabled) {
     font: 500 14px/22px var(--sans);
     text-align: start;
     cursor: pointer;
-    transition: background-color 0.2s var(--spring);
 }
 
 .catalog-toggle:hover {
@@ -1117,7 +1122,6 @@ button.btn-quiet:active:not(:disabled) {
     border-bottom: 1px solid currentColor;
     color: var(--mist);
     transform: rotate(-45deg);
-    transition: color var(--catalog-response) var(--ease), transform var(--catalog-response) var(--ease);
 }
 
 .catalog-toggle[aria-expanded="true"] .catalog-chevron {
@@ -1130,7 +1134,6 @@ button.btn-quiet:active:not(:disabled) {
     width: 18px;
     height: 18px;
     color: var(--mist);
-    transition: color var(--catalog-response) var(--ease);
 }
 
 .catalog-toggle[aria-expanded="true"] .catalog-icon {
@@ -1163,11 +1166,12 @@ button.btn-quiet:active:not(:disabled) {
 .catalog-panel:not([hidden]) {
     display: grid;
     grid-template-rows: 1fr;
+    border-end-start-radius: var(--round);
+    border-end-end-radius: var(--round);
 }
 
 .catalog-panel[inert] {
     grid-template-rows: 0fr;
-    opacity: 0;
 }
 
 .catalog-content {
@@ -1181,17 +1185,34 @@ button.btn-quiet:active:not(:disabled) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .catalog-head,
+    .catalog-toggle {
+        transition: background-color var(--catalog-response) var(--ease);
+    }
+
+    .catalog-chevron {
+        transition: color var(--catalog-response) var(--ease), transform var(--catalog-response) var(--ease);
+    }
+
+    .catalog-toggle .catalog-icon {
+        transition: color var(--catalog-response) var(--ease);
+    }
+
     .catalog-panel {
-        transition: grid-template-rows var(--catalog-duration) var(--ease), opacity var(--catalog-response) var(--ease) 35ms;
+        transition: grid-template-rows var(--catalog-open) var(--ease), background-color var(--catalog-response) var(--ease);
     }
 
     .catalog-panel[inert] {
-        transition-delay: 0s;
+        transition-duration: var(--catalog-close), var(--catalog-response);
     }
 
     .catalog-content {
         /* Allow focus rings and positioned content to extend outside the open panel. */
-        transition: overflow 0s var(--catalog-duration) allow-discrete;
+        transition: overflow 0s var(--catalog-open) allow-discrete;
+    }
+
+    .catalog-body {
+        transition: opacity 140ms var(--ease) 40ms;
     }
 
     .catalog-panel[inert] > .catalog-content {
@@ -1199,20 +1220,30 @@ button.btn-quiet:active:not(:disabled) {
         transition: none;
     }
 
+    .catalog-panel[inert] > .catalog-content > .catalog-body {
+        opacity: 0;
+        transition: opacity 100ms var(--ease);
+    }
+
     @starting-style {
         .catalog-panel:not([hidden], [inert]) {
             grid-template-rows: 0fr;
-            opacity: 0;
+            background: transparent;
         }
 
         .catalog-panel:not([hidden], [inert]) > .catalog-content {
             overflow: clip;
         }
+
+        .catalog-panel:not([hidden], [inert]) > .catalog-content > .catalog-body {
+            opacity: 0;
+        }
     }
 
     /* A quick Tab into the opening panel must reveal the focused control immediately. */
     .catalog-panel:not([hidden], [inert]):focus-within,
-    .catalog-panel:not([hidden], [inert]):focus-within > .catalog-content {
+    .catalog-panel:not([hidden], [inert]):focus-within > .catalog-content,
+    .catalog-panel:not([hidden], [inert]):focus-within > .catalog-content > .catalog-body {
         transition: none;
     }
 }
