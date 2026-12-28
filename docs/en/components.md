@@ -138,7 +138,7 @@ A `Menu` is a "⋯" button for the actions of one row. Put it in a `Slot`; click
 
 ## Catalogs
 
-`Catalog` displays an expandable group on the current page. Several catalogs can be open at once. Content is mounted on expansion and disposed on collapse.
+`Catalog` displays an expandable group on the current page. Several catalogs can be open at once. Content is mounted on expansion, becomes inert as soon as collapse begins, and is disposed when the transition finishes. Reopening during collapse keeps the mounted content.
 
 ![The Clients page with Group 124 expanded and Group 134 collapsed](../screenshots/catalogs.png)
 
