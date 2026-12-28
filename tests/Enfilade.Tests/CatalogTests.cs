@@ -5,8 +5,9 @@ namespace Enfilade.Tests;
 public class CatalogTests : PanelContext
 {
     [Fact]
-    public void Catalog_renders_its_contents_only_while_expanded()
+    public void Catalog_disables_its_contents_during_collapse_and_unmounts_them_afterwards()
     {
+        var transition = JSInterop.SetupVoid("enfilade.catalogSettled", _ => true);
         var catalog = Render<Catalog>(parameters => parameters
             .Add(catalog => catalog.Title, "Группа 124")
             .Add(catalog => catalog.ChildContent, "<p>Анна</p>"));
@@ -22,13 +23,42 @@ public class CatalogTests : PanelContext
 
         Assert.Equal("true", catalog.Find("button").GetAttribute("aria-expanded"));
         Assert.False(catalog.Find($"#{panelId}").HasAttribute("hidden"));
+        Assert.False(catalog.Find($"#{panelId}").HasAttribute("inert"));
         Assert.Equal("Анна", catalog.Find($"#{panelId} p").TextContent);
 
         catalog.Find("button").Click();
 
         Assert.Equal("false", catalog.Find("button").GetAttribute("aria-expanded"));
-        Assert.True(catalog.Find($"#{panelId}").HasAttribute("hidden"));
-        Assert.Empty(catalog.FindAll("p"));
+        Assert.True(catalog.Find($"#{panelId}").HasAttribute("inert"));
+        Assert.False(catalog.Find($"#{panelId}").HasAttribute("hidden"));
+        Assert.Single(catalog.FindAll("p"));
+
+        transition.SetVoidResult();
+
+        catalog.WaitForAssertion(() =>
+        {
+            Assert.True(catalog.Find($"#{panelId}").HasAttribute("hidden"));
+            Assert.Empty(catalog.FindAll("p"));
+        });
+    }
+
+    [Fact]
+    public void Catalog_keeps_its_contents_when_reopened_during_collapse()
+    {
+        var transition = JSInterop.SetupVoid("enfilade.catalogSettled", _ => true);
+        var catalog = Render<Catalog>(parameters => parameters
+            .Add(catalog => catalog.Title, "Группа 124")
+            .Add(catalog => catalog.ChildContent, "<p>Анна</p>"));
+        var toggle = catalog.Find("button");
+
+        toggle.Click();
+        toggle.Click();
+        toggle.Click();
+        transition.SetVoidResult();
+
+        Assert.Equal("true", toggle.GetAttribute("aria-expanded"));
+        Assert.False(catalog.Find(".catalog-panel").HasAttribute("inert"));
+        Assert.Equal("Анна", catalog.Find(".catalog-panel p").TextContent);
     }
 
     [Fact]
