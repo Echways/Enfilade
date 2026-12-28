@@ -1324,26 +1324,86 @@ button.btn-quiet:active:not(:disabled) {
 }
 
 .tbl .sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font: inherit;
     color: inherit;
     background: none;
     border: 0;
-    padding: 0;
+    padding: 2px 4px;
     cursor: pointer;
-    transition: color 0.3s var(--spring);
 }
 
-.tbl .sort:hover, .tbl .sort.on {
+.tbl .sort:hover, .tbl .sort:focus-visible, .tbl [aria-sort] .sort {
     color: var(--light);
 }
 
-.tbl .sort.on::after {
-    content: "↑";
-    margin-left: 6px;
+.tbl .sort-arrow {
+    flex: none;
+    width: 1em;
+    text-align: center;
+    color: var(--glow);
+    opacity: 0;
 }
 
-.tbl .sort.on.down::after {
-    content: "↓";
+.tbl [aria-sort] .sort-arrow {
+    opacity: 1;
+}
+
+.tbl [aria-sort="descending"] .sort-arrow {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .tbl .sort {
+        transition: color 160ms var(--ease);
+    }
+
+    .tbl .sort-arrow {
+        transition: opacity 160ms var(--ease);
+    }
+
+    .tbl [aria-sort] .sort-arrow {
+        transition: opacity 160ms var(--ease), transform 180ms var(--ease);
+    }
+}
+
+@media (max-width: 600px) {
+    .tbl.mud-xs-table .mud-table-root > .mud-table-head > .mud-table-row:has(> .sort-cell) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-bottom: 12px;
+    }
+
+    .tbl.mud-xs-table .mud-table-head .mud-table-cell:not(.sort-cell) {
+        display: none;
+    }
+
+    .tbl.mud-xs-table .mud-table-head .sort-cell {
+        min-width: 0;
+        padding: 0;
+        white-space: normal;
+    }
+
+    .tbl.mud-xs-table .mud-table-head .sort-cell::before {
+        content: none;
+    }
+
+    .tbl .sort {
+        min-height: 44px;
+        max-width: 100%;
+        padding-inline: 12px;
+        border: 1px solid var(--rule);
+        border-radius: var(--round);
+        overflow-wrap: anywhere;
+        text-align: start;
+    }
+
+    .tbl [aria-sort] .sort {
+        background: var(--wash);
+    }
 }
 
 .row-link, .row-open {
@@ -1360,10 +1420,15 @@ button.btn-quiet:active:not(:disabled) {
     cursor: pointer;
 }
 
-.row-link:focus-visible, .row-open:focus-visible, .tbl .sort:focus-visible {
+.row-link:focus-visible, .row-open:focus-visible {
     outline: 2px solid var(--glow);
     outline-offset: 4px;
     border-radius: 2px;
+}
+
+.tbl .sort:focus-visible {
+    outline: 2px solid var(--glow);
+    outline-offset: -2px;
 }
 
 .pager {

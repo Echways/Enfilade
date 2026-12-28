@@ -46,6 +46,37 @@ public class ListingTests : PanelContext
     }
 
     [Fact]
+    public async Task Reversing_a_pending_sort_keeps_the_indicator_with_the_displayed_rows()
+    {
+        var ascending = new TaskCompletionSource<ListPage<Order>>();
+        var descending = new TaskCompletionSource<ListPage<Order>>();
+        var listing = Render<OrderListing>(parameters => parameters
+            .Add(host => host.Sort, "customer")
+            .Add(host => host.Load, (query, token) => query.Sort?.Key != "total"
+                ? Order.PageAsync(query, token)
+                : query.Sort.Descending ? descending.Task : ascending.Task));
+
+        await SortButton(listing, "Сумма").ClickAsync(new());
+        Assert.EndsWith("?sort=total", Navigation.Uri);
+        Assert.Contains("Клиент", listing.Find("th[aria-sort=ascending]").TextContent);
+
+        await SortButton(listing, "Сумма").ClickAsync(new());
+        Assert.EndsWith("?sort=-total", Navigation.Uri);
+        Assert.Empty(listing.FindAll("th[aria-sort=descending]"));
+
+        var latestPage = new ListPage<Order>([new Order(2, "Борис", 600m, OrderStatus.Paid)], 1);
+        descending.SetResult(latestPage);
+        listing.WaitForAssertion(() =>
+        {
+            Assert.Contains("Сумма", listing.Find("th[aria-sort=descending]").TextContent);
+            Assert.Contains("Борис", listing.Find("tbody tr").TextContent);
+        });
+
+        await listing.InvokeAsync(() => ascending.SetResult(new ListPage<Order>([new Order(1, "Анна", 10m, OrderStatus.Paid)], 1)));
+        Assert.Contains("Борис", listing.Find("tbody tr").TextContent);
+    }
+
+    [Fact]
     public void Address_drives_the_query()
     {
         Navigation.NavigateTo("?page=2&sort=-total");
