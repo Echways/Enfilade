@@ -1,0 +1,86 @@
+.demo-renewal-pane {
+    max-inline-size: 30rem;
+}
+
+.demo-renewal ::deep .demo-renewal-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    inline-size: 100%;
+    min-height: 44px;
+    text-align: start;
+    white-space: normal;
+}
+
+.demo-renewal ::deep .demo-renewal-switch:focus-visible {
+    outline: 2px solid var(--glow);
+    outline-offset: 3px;
+}
+
+.demo-renewal-label {
+    overflow-wrap: anywhere;
+}
+
+.demo-renewal-track {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    inline-size: 42px;
+    block-size: 24px;
+    border: 1px solid var(--mist);
+    border-radius: 999px;
+    background: var(--wash);
+    color: var(--mist);
+}
+
+.demo-renewal-track::before {
+    position: absolute;
+    inset-block-start: 3px;
+    inset-inline-start: 3px;
+    inline-size: 16px;
+    block-size: 16px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+}
+
+.demo-renewal ::deep [aria-checked="true"] .demo-renewal-track {
+    background: var(--klein);
+    color: var(--on-pigment);
+}
+
+.demo-renewal ::deep [aria-checked="true"] .demo-renewal-track::before {
+    inset-inline-start: 21px;
+}
+
+.demo-renewal-hint {
+    margin: 8px 0 0;
+    color: var(--mist);
+    font: 500 13px/20px var(--sans);
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .demo-renewal-track {
+        transition: background-color 170ms var(--ease), color 170ms var(--ease);
+    }
+
+    .demo-renewal-track::before {
+        transition: inset-inline-start 170ms var(--ease);
+    }
+}
+
+@media (forced-colors: active) {
+    .demo-renewal-track,
+    .demo-renewal ::deep [aria-checked="true"] .demo-renewal-track {
+        forced-color-adjust: none;
+        border-color: ButtonText;
+        background: ButtonFace;
+        color: ButtonText;
+    }
+
+    .demo-renewal ::deep .demo-renewal-switch:focus-visible {
+        outline-color: Highlight;
+    }
+}

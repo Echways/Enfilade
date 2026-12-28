@@ -29,14 +29,13 @@
   <data name="PaymentMethod" xml:space="preserve"><value>Способ оплаты</value></data>
   <data name="UseDemoVisa" xml:space="preserve"><value>Выбрать Visa •••• 1881</value></data>
   <data name="Renewal" xml:space="preserve"><value>Продление подписки</value></data>
-  <data name="DisableRenewal" xml:space="preserve"><value>Отключить автопродление</value></data>
-  <data name="EnableRenewal" xml:space="preserve"><value>Возобновить автопродление</value></data>
+  <data name="AutoRenewal" xml:space="preserve"><value>Автопродление</value></data>
   <data name="RenewalOnHint" xml:space="preserve"><value>Если отключить автопродление, доступ сохранится до {0}.</value></data>
   <data name="RenewalOffHint" xml:space="preserve"><value>Возобновите автопродление, чтобы подписка действовала и после текущего периода.</value></data>
+  <data name="RenewalOffUntil" xml:space="preserve"><value>Доступ сохранится до {0}. Чтобы пользоваться подпиской после этой даты, включите автопродление.</value></data>
   <data name="BillingUnavailable" xml:space="preserve"><value>Это действие с подпиской или оплатой недоступно.</value></data>
   <data name="CopyEmail" xml:space="preserve"><value>Скопировать почту</value></data>
   <data name="StudioActivated" xml:space="preserve"><value>Тариф Studio подключён.</value></data>
   <data name="PaymentUpdated" xml:space="preserve"><value>Способ оплаты обновлён.</value></data>
   <data name="RenewalEnabled" xml:space="preserve"><value>Автопродление включено.</value></data>
-  <data name="RenewalDisabled" xml:space="preserve"><value>Автопродление отключено.</value></data>
 </root>

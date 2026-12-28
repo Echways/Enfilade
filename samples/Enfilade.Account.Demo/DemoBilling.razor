@@ -10,14 +10,33 @@
 
 @if (_purpose is { } purpose && _account is { } account)
 {
-    var enableRenewal = account.Subscription?.Status == SubscriptionStatus.Ending;
-    <Pane Title="@Heading(purpose)" Hint="@Hint(purpose, account.Subscription)">
-        <Actions>
-            <a class="link" href="@ReturnUrl(purpose)">@DemoText.BackToAccount</a>
-            <Button OnClick="() => ApplyAsync(purpose, enableRenewal)" Done="@Confirmation(purpose, enableRenewal)" Refresh="false">@Action(purpose, enableRenewal)</Button>
-        </Actions>
-        <ChildContent></ChildContent>
-    </Pane>
+    var managesRenewal = purpose == BillingPurpose.ManageSubscription;
+    var renews = account.Subscription?.Status != SubscriptionStatus.Ending;
+    <div class="@(managesRenewal ? "demo-renewal-pane" : null)">
+        <Pane Title="@Heading(purpose)">
+            <Actions>
+                <a class="link" href="@ReturnUrl(purpose)">@DemoText.BackToAccount</a>
+                @if (!managesRenewal)
+                {
+                    <Button OnClick="() => ApplyAsync(purpose)" Done="@Confirmation(purpose)" Refresh="false">@Action(purpose)</Button>
+                }
+            </Actions>
+            <ChildContent>
+                @if (managesRenewal)
+                {
+                    <div class="demo-renewal">
+                        <Button Kind="ButtonKind.Quiet" class="demo-renewal-switch" role="switch"
+                                aria-checked="@(renews ? "true" : "false")" aria-describedby="demo-renewal-hint"
+                                OnClick="() => ApplyAsync(purpose, !renews)" Refresh="false">
+                            <span class="demo-renewal-label">@DemoText.AutoRenewal</span>
+                            <span class="demo-renewal-track" aria-hidden="true"></span>
+                        </Button>
+                        <p class="demo-renewal-hint" id="demo-renewal-hint">@RenewalHint(account.Subscription)</p>
+                    </div>
+                }
+            </ChildContent>
+        </Pane>
+    </div>
 }
 else if (!_loading)
 {
@@ -67,33 +86,34 @@ else if (!_loading)
         _ => DemoText.Renewal,
     };
 
-    private static string Action(BillingPurpose purpose, bool enableRenewal) => purpose switch
+    private static string Action(BillingPurpose purpose) => purpose == BillingPurpose.Subscribe
+        ? DemoText.ActivateStudio
+        : DemoText.UseDemoVisa;
+
+    private static string Confirmation(BillingPurpose purpose) => purpose == BillingPurpose.Subscribe
+        ? DemoText.StudioActivated
+        : DemoText.PaymentUpdated;
+
+    private string RenewalHint(AccountSubscription? subscription) => subscription switch
     {
-        BillingPurpose.Subscribe => DemoText.ActivateStudio,
-        BillingPurpose.ManagePayment => DemoText.UseDemoVisa,
-        _ => enableRenewal ? DemoText.EnableRenewal : DemoText.DisableRenewal,
+        { Status: SubscriptionStatus.Ending, PeriodEndsAt: { } end } => FormatDate(DemoText.RenewalOffUntil, end),
+        { Status: SubscriptionStatus.Ending } => DemoText.RenewalOffHint,
+        { PeriodEndsAt: { } end } => FormatDate(DemoText.RenewalOnHint, end),
+        _ => DemoText.RenewalEnabled,
     };
 
-    private static string Confirmation(BillingPurpose purpose, bool enableRenewal) => purpose switch
-    {
-        BillingPurpose.Subscribe => DemoText.StudioActivated,
-        BillingPurpose.ManagePayment => DemoText.PaymentUpdated,
-        _ => enableRenewal ? DemoText.RenewalEnabled : DemoText.RenewalDisabled,
-    };
-
-    private string? Hint(BillingPurpose purpose, AccountSubscription? subscription) => (purpose, subscription) switch
-    {
-        (BillingPurpose.ManageSubscription, { Status: SubscriptionStatus.Ending }) => DemoText.RenewalOffHint,
-        (BillingPurpose.ManageSubscription, { PeriodEndsAt: { } end }) => string.Format(System.Globalization.CultureInfo.CurrentCulture, DemoText.RenewalOnHint, Viewer.Day(end)),
-        _ => null,
-    };
+    private string FormatDate(string format, DateTimeOffset date) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, format, Viewer.Day(date));
 
     private static string ReturnUrl(BillingPurpose purpose) =>
         purpose == BillingPurpose.ManagePayment ? "account?tab=billing" : "account?tab=subscription";
 
-    private async Task ApplyAsync(BillingPurpose purpose, bool enableRenewal)
+    private async Task ApplyAsync(BillingPurpose purpose, bool renew = false)
     {
-        Customer.Apply((await Authentication).User, purpose, enableRenewal);
-        Navigation.NavigateTo(ReturnUrl(purpose));
+        var account = Customer.Apply((await Authentication).User, purpose, renew);
+        if (purpose == BillingPurpose.ManageSubscription)
+            _account = account;
+        else
+            Navigation.NavigateTo(ReturnUrl(purpose));
     }
 }
