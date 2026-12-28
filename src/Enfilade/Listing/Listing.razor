@@ -80,10 +80,13 @@
                     }
                     @foreach (var cell in _context.Cells)
                     {
-                        <MudTh Class="@(cell.Number ? "num" : null)" aria-sort="@AriaSort(cell)">
+                        <MudTh Class="@HeaderClass(cell)" aria-sort="@AriaSort(cell)">
                             @if (cell.Order is not null)
                             {
-                                <button type="button" class="@SortClass(cell)" aria-label="@Words.Format(EnfiladeText.SortBy, cell.Title)" @onclick="() => SortByAsync(cell)">@cell.Title</button>
+                                <button type="button" class="sort" aria-label="@Words.Format(EnfiladeText.SortBy, cell.Title)" @onclick="() => SortByAsync(cell)">
+                                    @cell.Title
+                                    <span class="sort-arrow" aria-hidden="true">↑</span>
+                                </button>
                             }
                             else
                             {
@@ -414,12 +417,8 @@
         _ => "ascending",
     };
 
-    private string SortClass(CellDefinition<TItem> cell) => SortedBy(cell) switch
-    {
-        null => "sort",
-        { Descending: true } => "sort on down",
-        _ => "sort on",
-    };
+    private static string? HeaderClass(CellDefinition<TItem> cell) =>
+        cell.Order is null ? (cell.Number ? "num" : null) : (cell.Number ? "num sort-cell" : "sort-cell");
 
     private SortOrder? SortedBy(CellDefinition<TItem> cell) => cell.Order is not null && _sort?.Key == cell.Key ? _sort : null;
 }
