@@ -29,7 +29,7 @@
 | `Sparkline`                | A tiny chart for a table cell or a caption from `Values`: a line with its last point marked, or `Bars`. `Tone` colors it; `Summary` makes it an image for screen readers, without it it is decoration. |
 | `Meter`                    | `Used / Limit` with a bar that turns ochre at 90% and red at 100%.                                                  |
 | `Crumb`                    | Removable filter chip that links to the address without the filter.                                                   |
-| `CopyLine`, `CopyButton` | A value with a copy button.                                                                                           |
+| `CopyLine`, `CopyButton` | After a successful copy, the label briefly becomes “Copied” or the icon becomes a checkmark. The button keeps its size and focus. With reduced motion, the change is instant. |
 | `Output`                   | A bordered box for logs and command output: `Text` and `Empty`, the line shown when there is no text.                 |
 | `CodeEditor`               | A code editor on CodeMirror: `Value` is the initial text, `Language` (`python`) turns on highlighting, `ReadOnly` locks it. `OnChange` fires on every edit; read the text with `GetValueAsync()`, replace it with `SetValueAsync()`. The height is set by `.code-editor`. |
 | `Adder`                    | A one-line add form: `Placeholder`, `OnAdd` with the trimmed text, `Done`, and the button label as content. Enter adds too. |
