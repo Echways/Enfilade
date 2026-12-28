@@ -3,7 +3,7 @@
 <CascadingValue Value="this" IsFixed="true">
     <div class="wizard">
         <Steps Items="Items" />
-        <div class="wizard-body">
+        <div class="wizard-body" @ref="_body" tabindex="-1" role="group" aria-label="@CurrentStep?.Title">
             @ChildContent
         </div>
         <div class="wizard-actions">
@@ -25,7 +25,11 @@
 
 @code {
     private readonly List<WizardStep> _steps = [];
+    private ElementReference _body;
+    private bool _focusBody;
     private bool _refused;
+
+    internal bool HasRendered { get; private set; }
 
     [Parameter]
     public int Current { get; set; }
@@ -55,6 +59,8 @@
 
     private int Index => Math.Clamp(Current, 0, Math.Max(0, _steps.Count - 1));
 
+    private WizardStep? CurrentStep => _steps.Count == 0 ? null : _steps[Index];
+
     private bool Last => Index >= _steps.Count - 1;
 
     private IReadOnlyList<Step> Items => [.. _steps.Select((step, index) => new Step(step.Title, StateOf(index), step.Detail))];
@@ -69,6 +75,16 @@
     {
         _steps.Remove(step);
         StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        HasRendered = true;
+        if (_focusBody)
+        {
+            _focusBody = false;
+            await _body.FocusAsync();
+        }
     }
 
     private StepState StateOf(int index) => index.CompareTo(Index) switch
@@ -108,6 +124,7 @@
 
     private async Task GoToAsync(int index)
     {
+        _focusBody = Index != index;
         _refused = false;
         Current = index;
         await CurrentChanged.InvokeAsync(index);

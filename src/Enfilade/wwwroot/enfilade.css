@@ -3445,6 +3445,26 @@ a.crumb:hover {
     }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .wizard {
+        --wizard-step-motion: 160ms var(--ease);
+    }
+
+    .wizard-step-enter {
+        transition: opacity var(--wizard-step-motion);
+    }
+
+    .wizard > .steps .step-mark {
+        transition: background-color var(--wizard-step-motion), box-shadow var(--wizard-step-motion);
+    }
+
+    @starting-style {
+        .wizard-step-enter {
+            opacity: 0.72;
+        }
+    }
+}
+
 .banner {
     margin-bottom: 24px;
 }
