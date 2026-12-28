@@ -140,6 +140,8 @@ A `Menu` is a "⋯" button for the actions of one row. Put it in a `Slot`; click
 
 `Catalog` displays an expandable group on the current page. Several catalogs can be open at once. Content is mounted on expansion, becomes inert as soon as collapse begins, and is disposed when the transition finishes. Reopening during collapse keeps the mounted content.
 
+The heading and action menu stay in place as content opens beneath them. Enter and Space toggle the focused heading. If Tab moves focus into the content while it is opening, the transition finishes immediately so the focused control is visible. With reduced motion enabled, the catalog goes straight to its final state.
+
 ![The Clients page with Group 124 expanded and Group 134 collapsed](../screenshots/catalogs.png)
 
 [View the same page on a phone](../screenshots/catalogs-mobile.png).
