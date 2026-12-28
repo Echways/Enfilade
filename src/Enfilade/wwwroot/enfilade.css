@@ -2608,14 +2608,6 @@ a.crumb:hover {
         --size: clamp(32px, 11vw, 56px);
     }
 
-    .wizard {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .wizard-actions {
-        grid-column: 1;
-    }
-
     .block {
         margin-top: 80px;
     }
@@ -3471,6 +3463,36 @@ a.crumb:hover {
 
 .wizard-actions > :last-child {
     margin-left: auto;
+}
+
+@media (max-width: 840px) {
+    .wizard {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wizard-actions {
+        grid-column: 1;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .wizard {
+        --wizard-step-motion: 160ms var(--ease);
+    }
+
+    .wizard-step-enter {
+        transition: opacity var(--wizard-step-motion);
+    }
+
+    .wizard > .steps .step-mark {
+        transition: background-color var(--wizard-step-motion), box-shadow var(--wizard-step-motion);
+    }
+
+    @starting-style {
+        .wizard-step-enter {
+            opacity: 0.72;
+        }
+    }
 }
 
 .banner {

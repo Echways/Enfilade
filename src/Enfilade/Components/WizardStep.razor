@@ -3,7 +3,9 @@
 
 @if (Owner.IsCurrent(this))
 {
-    @ChildContent
+    <div class="wizard-step @(Owner.HasRendered ? "wizard-step-enter" : null)">
+        @ChildContent
+    </div>
 }
 
 @code {
