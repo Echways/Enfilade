@@ -138,6 +138,8 @@ A `Menu` is a "⋯" button for the actions of one row. Put it in a `Slot`; click
 
 `Label` names the button for screen readers (default "Row actions"). For a link, use `MudMenuItem Href`.
 
+The button stays in place and is highlighted while its menu is open. The menu fades in as its contents expand subtly from the corner next to the button, including when it opens above the row near the edge of the viewport. Pressing Escape closes the menu and returns focus to the button. With reduced motion enabled, the menu appears immediately.
+
 ## Catalogs
 
 `Catalog` displays an expandable group on the current page. Several catalogs can be open at once. Content is mounted on expansion, becomes inert as soon as collapse begins, and is disposed when the transition finishes. Reopening during collapse keeps the mounted content.

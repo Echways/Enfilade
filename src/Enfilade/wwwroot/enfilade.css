@@ -1554,6 +1554,57 @@ button.btn-quiet:active:not(:disabled) {
     background: var(--wash);
 }
 
+.more .mud-menu-button-activator[aria-expanded="true"] {
+    color: var(--light);
+    background: var(--rule);
+}
+
+.mud-popover.row-actions-popover.mud-popover-open {
+    transition-property: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .row-actions-popover.mud-popover-open {
+        --row-actions-motion: 160ms var(--ease);
+        animation: row-actions-fade-in var(--row-actions-motion);
+        transform-origin: top right;
+    }
+
+    .row-actions-popover[data-mudpopover-flip="top"] {
+        transform-origin: bottom right;
+    }
+
+    .row-actions-popover[data-mudpopover-flip="right"] {
+        transform-origin: top left;
+    }
+
+    .row-actions-popover[data-mudpopover-flip="top-and-right"] {
+        transform-origin: bottom left;
+    }
+
+    /* Keep MudBlazor's measured popover bounds stable during the reveal. */
+    .row-actions-popover.mud-popover-open > .mud-menu-list-wrapper {
+        transform-origin: inherit;
+        animation: row-actions-scale-in var(--row-actions-motion);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .more .mud-menu-button-activator {
+        transition: none;
+    }
+}
+
+@keyframes row-actions-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes row-actions-scale-in {
+    from { transform: scale(0.96); }
+    to { transform: scale(1); }
+}
+
 .mud-popover.mud-paper {
     background: var(--deep);
     color: var(--light);

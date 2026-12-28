@@ -1,6 +1,7 @@
 @namespace Enfilade
 
-<MudMenu Class="more" Label="⋯" AriaLabel="@(Label ?? EnfiladeText.RowActions)" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+<MudMenu Class="more" PopoverClass="row-actions-popover" Label="⋯" AriaLabel="@(Label ?? EnfiladeText.RowActions)"
+         AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
     @ChildContent
 </MudMenu>
 
