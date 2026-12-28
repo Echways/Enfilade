@@ -56,10 +56,10 @@ Import `Enfilade.Account` in Razor and render the pieces you need. This excerpt 
 | Component | Contents and customization |
 | --- | --- |
 | `AccountOverview` | Subscription, next payment and profile summary. The optional `SubscriptionLink`, `PaymentLink` and `ProfileLink` fragments can point to your own pages or tabs. |
-| `AccountSubscriptionPanel` | Plan name, status, period and next payment. Pass `Actions` for operations such as choosing a plan or managing renewal. |
+| `AccountSubscriptionPanel` | Plan name, status, period and next payment, with guidance for overdue payment or disabled auto-renewal. Pass `Actions` for operations such as choosing a plan or managing renewal. |
 | `AccountPaymentPanel` | A masked payment method or an empty state. Pass `Actions` to open your payment settings. |
-| `AccountInvoicesPanel` | Recent invoices, newest first, with localized statuses and optional document links. |
-| `AccountProfilePanel` | Name, email and an optional link to the host's profile editor. |
+| `AccountInvoicesPanel` | Recent invoices, newest first, with localized statuses and optional document links. Use `Actions` to link to a full invoice history. |
+| `AccountProfilePanel` | Name, email and an optional link to the host's profile editor. Pass `Actions` to replace the `ManageUrl` link with your own controls. |
 
 ![Billing and invoices in the Fieldwork demo on a phone](../screenshots/account-billing-mobile.png)
 
@@ -76,4 +76,4 @@ Import `Enfilade.Account` in Razor and render the pieces you need. This excerpt 
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project samples/Enfilade.Account.Demo -- --urls http://127.0.0.1:5186
 ```
 
-Open `http://127.0.0.1:5186/account` and sign in with the sample customer. The [demo source](../../samples/Enfilade.Account.Demo) shows how the host puts the components into tabs and handles data loading, checkout and payment changes. Add `--Demo:WithoutSubscription=true` to the application arguments to try the initial checkout flow.
+Open `http://127.0.0.1:5186/account` and sign in with the sample customer. Try disabling and resuming auto-renewal, changing the demo payment method, or copying the email address from the profile. Add `--Demo:WithoutSubscription=true` to the application arguments to try the initial checkout flow. The [demo source](../../samples/Enfilade.Account.Demo) shows how the host composes the tabs and handles these actions.
