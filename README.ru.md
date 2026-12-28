@@ -46,6 +46,8 @@ dotnet add package Enfilade
 
 Требуется .NET 10.
 
+С [Enfilade.Account](https://github.com/Echways/Enfilade/blob/main/docs/ru/account.md) в той же оболочке можно собрать клиентские страницы подписки, оплаты, счетов и профиля.
+
 ## Быстрый старт
 
 ```csharp
@@ -122,7 +124,7 @@ app.Run();
 | [Локализация](https://github.com/Echways/Enfilade/blob/main/docs/ru/localization.md) | Языки и тексты |
 | [Настройка](https://github.com/Echways/Enfilade/blob/main/docs/ru/configuration.md) | Все параметры |
 | [Библиотеки разделов](https://github.com/Echways/Enfilade/blob/main/docs/ru/libraries.md) | Разделы как пакеты |
-- [Личный кабинет](docs/ru/account.md) — подписка, оплата, счета и профиль.
+| [Личный кабинет](https://github.com/Echways/Enfilade/blob/main/docs/ru/account.md) | Razor-компоненты и контракты данных для сборки личного кабинета. |
 | [Поведение во время работы](https://github.com/Echways/Enfilade/blob/main/docs/ru/runtime.md) | Обновление, сбои, переподключение |
 | [Частые проблемы](https://github.com/Echways/Enfilade/blob/main/docs/ru/troubleshooting.md) | Типичные сообщения и вопросы |
 
