@@ -51,7 +51,7 @@ internal sealed class DemoCustomer
             return _account;
     }
 
-    internal void Apply(ClaimsPrincipal user, BillingPurpose purpose, bool renew)
+    internal AccountSnapshot Apply(ClaimsPrincipal user, BillingPurpose purpose, bool renew)
     {
         EnsureCustomer(user);
         lock (_gate)
@@ -76,6 +76,7 @@ internal sealed class DemoCustomer
                 },
                 _ => throw new ArgumentOutOfRangeException(nameof(purpose)),
             };
+            return _account;
         }
     }
 
