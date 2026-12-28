@@ -3144,12 +3144,29 @@ a.crumb:hover {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .tabs.tabs-switched > .mud-tabs-tabbar .mud-tab-slider {
-        transition: left 200ms var(--ease), width 200ms var(--ease) !important;
+    .tabs:is(.tabs-forward, .tabs-backward) {
+        --tab-switch-duration: 200ms;
+        --tab-forward-offset: 8px;
     }
 
-    .tabs.tabs-switched > .mud-tabs-panels > [role="tabpanel"] {
-        animation: tab-panel-reveal 160ms var(--ease);
+    .tabs:is(.tabs-forward, .tabs-backward):dir(rtl) {
+        --tab-forward-offset: -8px;
+    }
+
+    .tabs-forward {
+        --tab-panel-offset: var(--tab-forward-offset);
+    }
+
+    .tabs-backward {
+        --tab-panel-offset: calc(-1 * var(--tab-forward-offset));
+    }
+
+    .tabs:is(.tabs-forward, .tabs-backward) > .mud-tabs-tabbar .mud-tab-slider {
+        transition: left var(--tab-switch-duration) var(--ease), width var(--tab-switch-duration) var(--ease) !important;
+    }
+
+    .tabs:is(.tabs-forward, .tabs-backward) > .mud-tabs-panels > [role="tabpanel"].mud-tab-panel-active:not(.mud-tab-panel-hidden) {
+        animation: tab-panel-reveal var(--tab-switch-duration) var(--ease);
     }
 }
 
@@ -3165,7 +3182,10 @@ a.crumb:hover {
 }
 
 @keyframes tab-panel-reveal {
-    from { opacity: 0.78; }
+    from {
+        opacity: 0.78;
+        translate: var(--tab-panel-offset) 0;
+    }
 }
 
 .timeline {

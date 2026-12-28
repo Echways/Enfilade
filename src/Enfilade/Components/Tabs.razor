@@ -5,7 +5,7 @@
 @inject NavigationManager Navigation
 
 <CascadingValue Value="this" IsFixed="true">
-    <MudTabs ActivePanelIndex="_active" ActivePanelIndexChanged="Choose" Class="@(_hasSwitched ? "tabs tabs-switched" : "tabs")"
+    <MudTabs ActivePanelIndex="_active" ActivePanelIndexChanged="Choose" Class="@_tabClass"
              MinimumTabWidth="0" Elevation="0">
         @ChildContent
     </MudTabs>
@@ -14,7 +14,7 @@
 @code {
     private readonly List<Tab> _tabs = [];
     private int _active;
-    private bool _hasSwitched;
+    private string _tabClass = "tabs";
 
     [Parameter]
     public string Name { get; set; } = "tab";
@@ -45,16 +45,20 @@
         if (active == _active)
             return;
 
-        _active = active;
-        _hasSwitched = animate;
+        UpdateSelection(active, animate);
         StateHasChanged();
     }
 
     private void Choose(int index)
     {
-        _active = index;
-        _hasSwitched = true;
+        UpdateSelection(index, animate: true);
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(Name, index == 0 ? null : NameOf(_tabs[index])));
+    }
+
+    private void UpdateSelection(int index, bool animate)
+    {
+        _tabClass = !animate ? "tabs" : index > _active ? "tabs tabs-forward" : "tabs tabs-backward";
+        _active = index;
     }
 
     private void LocationChanged(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(() => Settle(args.Location));
