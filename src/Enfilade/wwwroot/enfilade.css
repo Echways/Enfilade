@@ -2003,16 +2003,25 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
         animation: sheet-in var(--sheet-motion);
     }
 
-    .mud-dialog.confirm {
-        animation: pop-in 0.45s var(--spring) both;
-    }
-
     .mud-overlay-dialog .mud-overlay-scrim {
         animation: appear 0.35s ease both;
     }
 
     .mud-dialog-container:has(> .mud-dialog.sheet) > .mud-overlay-dialog .mud-overlay-scrim {
-        animation: sheet-scrim-in var(--sheet-motion);
+        animation: dialog-scrim-in var(--sheet-motion);
+    }
+
+    .mud-dialog-container:has(> .mud-dialog.confirm) {
+        --confirm-motion: 220ms var(--ease);
+    }
+
+    .mud-dialog.confirm {
+        --confirm-entry: scale(0.98);
+        animation: confirm-in var(--confirm-motion);
+    }
+
+    .mud-dialog-container:has(> .mud-dialog.confirm) > .mud-overlay-dialog .mud-overlay-scrim {
+        animation: dialog-scrim-in var(--confirm-motion);
     }
 }
 
@@ -2023,9 +2032,16 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
     }
 }
 
-@keyframes sheet-scrim-in {
+@keyframes dialog-scrim-in {
     from {
         opacity: 0;
+    }
+}
+
+@keyframes confirm-in {
+    from {
+        opacity: 0;
+        transform: var(--confirm-entry);
     }
 }
 
@@ -2058,6 +2074,7 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
         bottom: calc(8px + var(--safe-bottom));
         left: 8px;
         width: auto;
+        max-width: none;
         margin: 0;
     }
 
@@ -2088,13 +2105,7 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
     }
 
     .mud-dialog.confirm {
-        animation: rise 0.5s var(--spring) both;
-    }
-}
-
-@keyframes rise {
-    from {
-        transform: translateY(100%);
+        --confirm-entry: translateY(24px);
     }
 }
 
