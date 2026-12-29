@@ -20,14 +20,23 @@
 
 ## Loading data
 
-A server-side `Load` gets a `ListQuery<TItem>` with resolved expressions, so a store over `IQueryable` (EF Core included) stays one line:
+A server-side `Load` receives the filters and sort expressions in `ListQuery<TItem>`. For EF Core, install `Enfilade.EntityFrameworkCore` alongside your database provider and use an `IDbContextFactory<TContext>` to create a context per load.
 
 ```csharp
-public Task<ListPage<Order>> PageAsync(ListQuery<Order> query, CancellationToken token) =>
-    Task.FromResult(db.Orders.ToPage(query));
+using Enfilade.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+// In a store that receives IDbContextFactory<OrdersDb> factory:
+public async Task<ListPage<Order>> PageAsync(ListQuery<Order> query, CancellationToken token)
+{
+    await using var db = await factory.CreateDbContextAsync(token);
+    return await db.Orders.AsNoTracking().ToPageAsync(query, order => order.Id, token);
+}
 ```
 
-`Filter(query)` applies the conditions, `Slice(query)` the order and the page, `ToPage(query)` both plus the count. For other stores the query also carries the raw values: `Page`, `Size`, `Search`, `Sort` (`Key`, `Descending`) and `Filters` by name.
+The adapter awaits the page query and filtered count in sequence and passes the cancellation token to both. Pass a unique key that EF Core can translate. The key supplies the sort when the listing has no sort and breaks ties otherwise.
+
+For synchronous `IQueryable` sources, `Filter(query)` applies conditions, `Slice(query)` applies order and pagination, and `ToPage(query)` also returns the count. The paging helpers return an empty slice when the offset exceeds the range accepted by `Skip`. The query also exposes the raw `Page`, `Size`, `Search`, `Sort` and `Filters` for custom stores.
 
 Pass `Items` instead of `Load` to let the listing sort, filter and page an in-memory collection.
 

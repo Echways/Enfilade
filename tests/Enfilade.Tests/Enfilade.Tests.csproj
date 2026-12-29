@@ -4,6 +4,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="bunit" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <Using Include="Bunit" />
@@ -11,6 +12,7 @@
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\Enfilade\Enfilade.csproj" />
     <ProjectReference Include="../../src/Enfilade.Account/Enfilade.Account.csproj" />
+    <ProjectReference Include="../../src/Enfilade.EntityFrameworkCore/Enfilade.EntityFrameworkCore.csproj" />
   </ItemGroup>
 
 </Project>

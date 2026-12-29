@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Enfilade/Enfilade.csproj" />
     <Project Path="src/Enfilade.Account/Enfilade.Account.csproj" />
+    <Project Path="src/Enfilade.EntityFrameworkCore/Enfilade.EntityFrameworkCore.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Enfilade.Account.Demo/Enfilade.Account.Demo.csproj" />
