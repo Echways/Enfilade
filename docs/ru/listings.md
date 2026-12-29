@@ -20,14 +20,23 @@
 
 ## Загрузка данных
 
-Серверный `Load` получает `ListQuery<TItem>` с уже разобранными выражениями, поэтому хранилище над `IQueryable` (в том числе EF Core) умещается в одну строку:
+Серверный `Load` получает фильтры и выражение сортировки в `ListQuery<TItem>`. Для EF Core установите `Enfilade.EntityFrameworkCore` вместе с провайдером вашей БД. Создавайте отдельный контекст на каждую загрузку через `IDbContextFactory<TContext>`.
 
 ```csharp
-public Task<ListPage<Order>> PageAsync(ListQuery<Order> query, CancellationToken token) =>
-    Task.FromResult(db.Orders.ToPage(query));
+using Enfilade.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+// In a store that receives IDbContextFactory<OrdersDb> factory:
+public async Task<ListPage<Order>> PageAsync(ListQuery<Order> query, CancellationToken token)
+{
+    await using var db = await factory.CreateDbContextAsync(token);
+    return await db.Orders.AsNoTracking().ToPageAsync(query, order => order.Id, token);
+}
 ```
 
-`Filter(query)` применяет условия, `Slice(query)` — порядок и страницу, `ToPage(query)` — и то и другое, плюс подсчёт. Для других хранилищ запрос несёт и сырые значения: `Page`, `Size`, `Search`, `Sort` (`Key`, `Descending`) и `Filters` по имени.
+Адаптер последовательно выполняет выборку страницы и подсчёт по тому же фильтру. Токен отмены передаётся обоим запросам. Передайте уникальный ключ, который EF Core может перевести в SQL. Он задаёт порядок по умолчанию и определяет порядок строк с одинаковым значением выбранной сортировки.
+
+Для синхронных источников `IQueryable` метод `Filter(query)` применяет условия, `Slice(query)` задаёт сортировку и страницу, а `ToPage(query)` также возвращает общее количество. Методы пагинации возвращают пустую выборку, если смещение выходит за диапазон `Skip`. Для других хранилищ доступны исходные значения `Page`, `Size`, `Search`, `Sort` и `Filters`.
 
 Если передать `Items` вместо `Load`, список сам отсортирует, отфильтрует и разобьёт на страницы коллекцию в памяти.
 

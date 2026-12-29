@@ -19,7 +19,24 @@ public static class ListQueryExtensions
     public static IQueryable<TItem> Slice<TItem>(this IQueryable<TItem> source, ListQuery<TItem> query)
     {
         var size = Math.Max(1, query.Size);
-        return source.Ordered(query).Skip((Math.Max(1, query.Page) - 1) * size).Take(size);
+        var offset = Offset(query.Page, size);
+        if (offset > int.MaxValue)
+            return source.Take(0);
+
+        return (source.Ordered(query) ?? source).Skip((int)offset).Take(size);
+    }
+
+    public static IQueryable<TItem> Slice<TItem, TKey>(this IQueryable<TItem> source, ListQuery<TItem> query,
+        Expression<Func<TItem, TKey>> uniqueKey)
+    {
+        ArgumentNullException.ThrowIfNull(uniqueKey);
+        var size = Math.Max(1, query.Size);
+        var offset = Offset(query.Page, size);
+        if (offset > int.MaxValue)
+            return source.Take(0);
+
+        var ordered = source.Ordered(query)?.ThenBy(uniqueKey) ?? source.OrderBy(uniqueKey);
+        return ordered.Skip((int)offset).Take(size);
     }
 
     public static ListPage<TItem> ToPage<TItem>(this IQueryable<TItem> source, ListQuery<TItem> query)
@@ -33,8 +50,13 @@ public static class ListQueryExtensions
         var conditions = query.Conditions.Select(condition => condition.Compile()).ToArray();
         IReadOnlyList<TItem> filtered = [.. conditions.Length == 0 ? source : source.Where(item => Matches(conditions, item))];
         var size = Math.Max(1, query.Size);
-        return new ListPage<TItem>([.. OrderedInMemory(filtered, query).Skip((Math.Max(1, query.Page) - 1) * size).Take(size)], filtered.Count);
+        var offset = Offset(query.Page, size);
+        return offset >= filtered.Count
+            ? new ListPage<TItem>([], filtered.Count)
+            : new ListPage<TItem>([.. OrderedInMemory(filtered, query).Skip((int)offset).Take(size)], filtered.Count);
     }
+
+    private static long Offset(int page, int size) => (Math.Max(1, page) - 1L) * size;
 
     private static bool Matches<TItem>(Func<TItem, bool>[] conditions, TItem item)
     {
@@ -47,13 +69,13 @@ public static class ListQueryExtensions
         return true;
     }
 
-    private static IQueryable<TItem> Ordered<TItem>(this IQueryable<TItem> source, ListQuery<TItem> query)
+    private static IOrderedQueryable<TItem>? Ordered<TItem>(this IQueryable<TItem> source, ListQuery<TItem> query)
     {
         if (query.Order is null)
-            return source;
+            return null;
 
         var (key, sorter) = SorterFor(query, Ascending, Descending);
-        return (IQueryable<TItem>)sorter.Invoke(null, [source, key])!;
+        return (IOrderedQueryable<TItem>)sorter.Invoke(null, [source, key])!;
     }
 
     private static IEnumerable<TItem> OrderedInMemory<TItem>(IEnumerable<TItem> source, ListQuery<TItem> query)

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -70,6 +71,15 @@ public static class EnfiladeServices
         var panel = app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
             .AddAdditionalAssemblies(options.AdditionalAssemblies);
-        return options.LoginPath is null ? panel : panel.RequireAuthorization();
+        if (options.LoginPath is not null)
+        {
+            panel.Add(endpoint =>
+            {
+                if (endpoint.Metadata.OfType<ComponentTypeMetadata>().Any())
+                    endpoint.Metadata.Add(SectionAccess.PanelAuthorization);
+            });
+        }
+
+        return panel;
     }
 }

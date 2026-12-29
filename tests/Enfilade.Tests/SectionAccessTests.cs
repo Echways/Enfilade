@@ -46,7 +46,7 @@ public class SectionAccessTests
     }
 
     private Task<bool> AllowsAsync<TPage>(ClaimsPrincipal user, EnfiladeOptions? options = null) => SectionAccess.AllowsAsync(
-        new Section(typeof(TPage), () => typeof(TPage).Name),
+        typeof(TPage),
         user,
         options ?? new EnfiladeOptions(),
         _services.GetRequiredService<IAuthorizationPolicyProvider>(),

@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Enfilade.Tests" />
     <ProjectReference Include="../../src/Enfilade.Account/Enfilade.Account.csproj" />
   </ItemGroup>
 

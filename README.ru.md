@@ -16,7 +16,7 @@
 ```csharp
 builder.Services.AddEnfilade()
     .AddSection<Home>("Home")
-    .AddSection<Orders>("Orders");
+    .AddSection<Orders>("Orders")
     .AddSection<Clients>("Clients");
 
 app.MapEnfilade();

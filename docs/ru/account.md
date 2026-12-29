@@ -72,6 +72,19 @@ app.MapEnfilade();
 - Используйте `CanSubscribe`, `CanManageSubscription` и `CanManagePayment`, чтобы показать доступные действия. В `OpenBillingAsync` проверьте право на операцию и создайте новую сессию оформления подписки или управления оплатой. В обработчике действия проверяйте адрес по списку доверенных платёжных адресов перед переходом. Настройте возврат на страницу кабинета и заново загружайте данные по возвращении.
 - При работе с EF Core создавайте контекст на каждую операцию через фабрику. Scoped-сервис в интерактивном Blazor Server живёт между действиями.
 
+Проверяйте адрес в обработчике через `BillingDestination.TryResolve`. Передайте базовый адрес приложения с завершающим слешем и точные HTTPS-адреса источников платёжного провайдера с портом, если он отличается от стандартного. Переходите по возвращённому URI только при успешной проверке.
+
+```csharp
+var destination = await account.OpenBillingAsync(user, purpose, token);
+if (!BillingDestination.TryResolve(destination, new Uri(navigation.BaseUri),
+        [new Uri("https://billing.example/")], out var validated))
+    throw new PanelException("Не удалось открыть страницу оплаты.");
+
+navigation.NavigateTo(validated.AbsoluteUri, forceLoad: true);
+```
+
+Проверяйте владельца счёта и разрешение на операцию в `IAccountService` и в эндпоинтах оплаты и счетов. [Контрактные тесты демо-сервиса](../../tests/Enfilade.Tests/AccountServiceContractTests.cs) проверяют владельца, пользователя другого аккаунта и гостя.
+
 ## Запуск демо
 
 ```sh

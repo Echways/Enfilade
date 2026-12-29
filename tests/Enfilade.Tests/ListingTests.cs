@@ -134,6 +134,25 @@ public class ListingTests : PanelContext
         Assert.Equal(10, listing.FindAll("tbody tr").Count);
     }
 
+    [Theory]
+    [InlineData(false, 85_899_347)]
+    [InlineData(true, 85_899_347)]
+    [InlineData(false, 171_798_693)]
+    [InlineData(true, 171_798_693)]
+    public void Overflowing_page_from_the_address_shows_the_last_page(bool queryable, int page)
+    {
+        Navigation.NavigateTo(FormattableString.Invariant($"?page={page}"));
+        var listing = Render<OrderListing>(parameters =>
+        {
+            if (queryable)
+                parameters.Add(host => host.Load, (query, _) => Task.FromResult(Order.Sixty.AsQueryable().ToPage(query)));
+            else
+                parameters.Add(host => host.Items, Order.Sixty);
+        });
+
+        listing.WaitForAssertion(() => Assert.Equal(10, listing.FindAll("tbody tr").Count));
+    }
+
     [Fact]
     public void Default_sort_applies_without_an_address()
     {

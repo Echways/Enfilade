@@ -15,5 +15,14 @@ public sealed class AdminsPage : ComponentBase;
 public sealed class AuditPage : ComponentBase;
 
 [AllowAnonymous]
+[Authorize]
 [Route("/welcome")]
 public sealed class WelcomePage : ComponentBase;
+
+[Authorize]
+[Route("/default-policy")]
+public sealed class DefaultPolicyPage : ComponentBase;
+
+[Authorize(Policy = "reader")]
+[Route("/reader")]
+public sealed class ReaderPage : ComponentBase;
