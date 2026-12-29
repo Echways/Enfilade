@@ -118,10 +118,11 @@
             var url = await Service.OpenBillingAsync(User, purpose, token);
             token.ThrowIfCancellationRequested();
             var path = DemoAccountService.BillingPath(purpose);
-            if (!string.Equals(url.OriginalString, path, StringComparison.Ordinal))
+            if (!string.Equals(url.OriginalString, path, StringComparison.Ordinal) ||
+                !BillingDestination.TryResolve(url, new Uri(Navigation.BaseUri), [], out var destination))
                 throw new PanelException(DemoText.BillingUnavailable);
 
-            Navigation.NavigateTo(path, forceLoad: true);
+            Navigation.NavigateTo(destination.AbsoluteUri, forceLoad: true);
         }
         finally
         {

@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\src\Enfilade\Enfilade.csproj" />
     <ProjectReference Include="../../src/Enfilade.Account/Enfilade.Account.csproj" />
     <ProjectReference Include="../../src/Enfilade.EntityFrameworkCore/Enfilade.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="../../samples/Enfilade.Account.Demo/Enfilade.Account.Demo.csproj" />
   </ItemGroup>
 
 </Project>

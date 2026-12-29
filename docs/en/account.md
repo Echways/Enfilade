@@ -72,6 +72,19 @@ Set `RecentLimit="3"` to show the three newest invoices and group any remaining 
 - Use `CanSubscribe`, `CanManageSubscription` and `CanManagePayment` to decide which actions to render. In `OpenBillingAsync`, authorize the operation and create a fresh checkout or portal session. In the action handler, validate the destination against the host's trusted billing origins before navigating. Configure the provider to return to your account page and reload the snapshot on return.
 - If the service uses EF Core, create a context per operation through a factory. A scoped service in an interactive server circuit lives across interactions.
 
+Use `BillingDestination.TryResolve` in the action handler. Pass the application's base URI (including its trailing slash), and list the exact HTTPS origins of your provider, including a port if it uses a non-default one. Navigate to the returned URI only on success.
+
+```csharp
+var destination = await account.OpenBillingAsync(user, purpose, token);
+if (!BillingDestination.TryResolve(destination, new Uri(navigation.BaseUri),
+        [new Uri("https://billing.example/")], out var validated))
+    throw new PanelException("The billing destination is unavailable.");
+
+navigation.NavigateTo(validated.AbsoluteUri, forceLoad: true);
+```
+
+Keep ownership and operation checks in `IAccountService` and at any invoice or billing endpoint. The [demo service contract tests](../../tests/Enfilade.Tests/AccountServiceContractTests.cs) exercise a valid owner, another authenticated account and an anonymous caller.
+
 ## Run the demo
 
 ```sh
