@@ -44,6 +44,7 @@
     private ElementReference _nav;
     private IJSObjectReference? _mark;
     private string _path = "";
+    private int _evaluation;
     private IReadOnlyList<NavEntry> _shown = [];
     private Dictionary<Section, long> _counts = new(ReferenceEqualityComparer.Instance);
 
@@ -59,13 +60,17 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        var evaluation = ++_evaluation;
         var user = Authentication is null ? new ClaimsPrincipal(new ClaimsIdentity()) : (await Authentication).User;
         var allowed = new List<NavEntry>();
         foreach (var entry in Options.Value.Navigation)
         {
-            if (entry is not Section section || await SectionAccess.AllowsAsync(section, user, Options.Value, Policies, Authorization))
+            if (entry is not Section section || await SectionAccess.AllowsAsync(section.Page, user, Options.Value, Policies, Authorization))
                 allowed.Add(entry);
         }
+
+        if (evaluation != _evaluation)
+            return;
 
         _shown = [.. allowed.Where((entry, index) => entry is not Caption || allowed.Skip(index + 1).TakeWhile(next => next is not Caption).Any())];
         await CountAsync();

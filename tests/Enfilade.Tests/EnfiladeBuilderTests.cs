@@ -86,23 +86,6 @@ public class EnfiladeBuilderTests
     }
 
     [Fact]
-    public void Without_a_login_every_page_is_open() =>
-        Assert.False(new EnfiladeOptions().Guards(typeof(Clients)));
-
-    [Fact]
-    public void With_a_login_pages_are_private_without_saying_so() =>
-        Assert.True(new EnfiladeOptions { LoginPath = "login" }.Guards(typeof(Clients)));
-
-    [Fact]
-    public void With_a_login_anonymous_pages_stay_open()
-    {
-        var options = new EnfiladeOptions { LoginPath = "login" };
-
-        Assert.False(options.Guards(typeof(Welcome)));
-        Assert.False(options.Guards(typeof(Signup)));
-    }
-
-    [Fact]
     public void Stylesheets_follow_the_order_of_registration()
     {
         var options = Build(shell => shell.AddStylesheet("a.css").AddStylesheet("b.css"));

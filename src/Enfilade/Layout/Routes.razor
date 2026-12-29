@@ -4,37 +4,19 @@
     <Found Context="route">
         <FocusOnNavigate RouteData="route" Selector="h1" />
         <CascadingValue Value="Options.Value.SectionOf(route.PageType)">
-            @if (Options.Value.Guards(route.PageType))
+            @if (HttpContext is not null)
             {
-                <AuthorizeView>
-                    <Authorized>
-                        @Page(route)
-                    </Authorized>
-                    <NotAuthorized>
-                        <ToLogin />
-                    </NotAuthorized>
-                </AuthorizeView>
+                <RouteView RouteData="route" DefaultLayout="typeof(MainLayout)" />
             }
             else
             {
-                @Page(route)
+                <PanelRouteView Route="route" />
             }
         </CascadingValue>
     </Found>
 </Router>
 
 @code {
-    private RenderFragment Page(RouteData route) =>
-        @<AuthorizeRouteView RouteData="route" DefaultLayout="typeof(MainLayout)">
-            <NotAuthorized Context="authentication">
-                @if (authentication.User.Identity?.IsAuthenticated == true || Options.Value.LoginPath is null)
-                {
-                    <Forbidden />
-                }
-                else
-                {
-                    <ToLogin />
-                }
-            </NotAuthorized>
-        </AuthorizeRouteView>;
+    [CascadingParameter]
+    private Microsoft.AspNetCore.Http.HttpContext? HttpContext { get; set; }
 }

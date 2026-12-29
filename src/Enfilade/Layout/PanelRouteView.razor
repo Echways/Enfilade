@@ -1,0 +1,49 @@
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@inject IOptions<EnfiladeOptions> Options
+@inject IAuthorizationPolicyProvider Policies
+@inject IAuthorizationService Authorization
+
+@if (_allowed == true)
+{
+    <RouteView RouteData="Route" DefaultLayout="typeof(MainLayout)" />
+}
+else if (_allowed == false)
+{
+    <LayoutView Layout="typeof(MainLayout)">
+        @if (_authenticate)
+        {
+            <ToLogin />
+        }
+        else
+        {
+            <Forbidden />
+        }
+    </LayoutView>
+}
+
+@code {
+    private bool? _allowed;
+    private bool _authenticate;
+    private int _evaluation;
+
+    [Parameter, EditorRequired]
+    public RouteData Route { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? Authentication { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var evaluation = ++_evaluation;
+        var page = Route.PageType;
+        _allowed = null;
+        var user = Authentication is null ? new ClaimsPrincipal(new ClaimsIdentity()) : (await Authentication).User;
+        var allowed = await SectionAccess.AllowsAsync(page, user, Options.Value, Policies, Authorization);
+        if (evaluation != _evaluation)
+            return;
+
+        _authenticate = Options.Value.LoginPath is not null && !user.Identities.Any(identity => identity.IsAuthenticated);
+        _allowed = allowed;
+    }
+}
