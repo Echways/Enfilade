@@ -89,6 +89,8 @@ Keep ownership and operation checks in `IAccountService` and at any invoice or b
 
 ## Run the demo
 
+All browser sessions share one sample customer until the process restarts. A change made in one session is visible on the next read in another. The demo accepts one authenticated Cookies identity with a single customer identifier. Other identities cannot supply that identifier.
+
 The demo uses stable local links to simulate billing operations with in-memory state. Production implementations of `IAccountService.OpenBillingAsync` must authorize the operation and create a fresh checkout or portal session with their payment provider. The demo reads the invoice document from its current invoice history.
 
 ```sh

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace Enfilade.Account.Demo;
 
@@ -109,7 +110,16 @@ internal sealed class DemoCustomer
 
     private static void EnsureCustomer(ClaimsPrincipal user)
     {
-        if (user.Identity?.IsAuthenticated != true || user.FindFirstValue(ClaimTypes.NameIdentifier) != Id)
+        var trusted = user.Identities
+            .Where(identity => identity.IsAuthenticated &&
+                identity.AuthenticationType == CookieAuthenticationDefaults.AuthenticationScheme)
+            .Take(2)
+            .ToArray();
+        if (trusted.Length != 1)
+            throw new UnauthorizedAccessException();
+
+        var identifiers = trusted[0].FindAll(ClaimTypes.NameIdentifier).Take(2).ToArray();
+        if (identifiers.Length != 1 || identifiers[0].Value != Id)
             throw new UnauthorizedAccessException();
     }
 
