@@ -414,7 +414,6 @@
 
     private Task SortByAsync(CellDefinition<TItem> cell) => _context.GoAsync(address =>
     {
-        // Server-side navigation can acknowledge the address after another click arrives.
         var current = SortFor(address)?.Sort;
         var sort = new SortOrder(cell.Key!, current is { Descending: false } && current.Key == cell.Key);
         return address with { Sort = sort, Page = 1 };
