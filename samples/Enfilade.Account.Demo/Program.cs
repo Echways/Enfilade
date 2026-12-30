@@ -40,7 +40,17 @@ app.MapPost("/demo/sign-in", async (HttpContext http, IAntiforgery antiforgery) 
         [new(ClaimTypes.NameIdentifier, DemoCustomer.Id), new(ClaimTypes.Name, "Alex Morgan")], scheme)));
     return Results.LocalRedirect("~/account");
 });
-app.MapGet("/demo/invoice", (HttpContext http) => http.User.FindFirstValue(ClaimTypes.NameIdentifier) == DemoCustomer.Id
-    ? Results.Text("FW-2026-0124\nFieldwork Studio · 24.00 USD\nPaid\nDemonstration invoice")
-    : Results.Forbid()).RequireAuthorization();
+app.MapGet("/" + DemoCustomer.InvoicePath, IResult (HttpContext http, DemoCustomer customer) =>
+{
+    try
+    {
+        return customer.InvoiceText(http.User) is { } text
+            ? Results.Text(text)
+            : Results.NotFound();
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+}).RequireAuthorization();
 app.Run();

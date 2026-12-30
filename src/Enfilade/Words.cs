@@ -30,8 +30,13 @@ public static class Words
         if (text.Length <= length)
             return text;
 
-        var head = length * 3 / 5;
-        return string.Concat(text.AsSpan(0, head), "…", text.AsSpan(text.Length - (length - head - 1)));
+        var head = (int)(length * 3L / 5);
+        var tail = text.Length - (length - head - 1);
+        if (head > 0 && char.IsSurrogatePair(text, head - 1))
+            head--;
+        if (tail < text.Length && char.IsSurrogatePair(text, tail - 1))
+            tail++;
+        return string.Concat(text.AsSpan(0, head), "…", text.AsSpan(tail));
     }
 
     public static string Number(long value) => value.ToString("N0", CultureInfo.CurrentCulture);

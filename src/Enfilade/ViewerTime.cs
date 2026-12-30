@@ -9,6 +9,8 @@ public sealed class ViewerTime(IOptions<EnfiladeOptions> options)
 
     internal bool Known { get; private set; } = options.Value.TimeZone is not null;
 
+    internal bool UsingFallback { get; private set; }
+
     public string Day(DateTimeOffset moment) => Words.Day(moment, Zone);
 
     public string Minute(DateTimeOffset moment) => Words.Minute(moment, Zone);
@@ -25,13 +27,18 @@ public sealed class ViewerTime(IOptions<EnfiladeOptions> options)
         if (Zone.IsInvalidTime(local))
             local += DaylightDelta(Zone, local);
 
-        var offset = Zone.IsAmbiguousTime(local) ? Zone.BaseUtcOffset : Zone.GetUtcOffset(local);
-        return new DateTimeOffset(local - offset, TimeSpan.Zero);
+        var utc = TimeZoneInfo.ConvertTimeToUtc(local, Zone);
+        if ((utc == DateTime.MinValue || utc == DateTime.MaxValue) &&
+            utc.Ticks + Zone.GetUtcOffset(utc).Ticks != local.Ticks)
+            throw new ArgumentOutOfRangeException(nameof(wallClock));
+        return new DateTimeOffset(utc, TimeSpan.Zero);
     }
 
     internal void Settle(string? id)
     {
-        Zone = id is not null && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : TimeZoneInfo.Utc;
+        TimeZoneInfo? zone = null;
+        UsingFallback = id is null || !TimeZoneInfo.TryFindSystemTimeZoneById(id, out zone);
+        Zone = zone ?? TimeZoneInfo.Utc;
         Known = true;
     }
 

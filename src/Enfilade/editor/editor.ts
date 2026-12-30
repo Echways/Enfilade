@@ -15,13 +15,18 @@ interface DotNetReference {
 const external = Annotation.define<boolean>();
 const editable = new Compartment();
 const views = new WeakMap<HTMLElement, EditorView>();
+const observers = new WeakMap<HTMLElement, MutationObserver>();
+
+function access(readOnly: boolean): Extension {
+    return [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
+}
 
 const wash = "color-mix(in srgb, var(--klein) 12%, transparent)";
 
 const theme = EditorView.theme(
     {
         "&": {color: "var(--light)", backgroundColor: "transparent", height: "100%", fontSize: "13px"},
-        "&.cm-focused": {outline: "none"},
+        "&.cm-focused": {outline: "2px solid currentColor", outlineOffset: "-2px"},
         ".cm-scroller": {
             fontFamily: "var(--mono)",
             fontStretch: "87%",
@@ -90,26 +95,42 @@ const highlight = HighlightStyle.define([
 const languages: Record<string, () => Extension> = {python};
 
 export function create(element: HTMLElement, dotnet: DotNetReference, content: string, readOnly: boolean, language: string | null): void {
-    views.get(element)?.destroy();
+    if (!element?.isConnected) return;
+    dispose(element);
     const view = new EditorView({
         parent: element,
         state: EditorState.create({
             doc: content,
             extensions: [
                 basicSetup,
+                EditorView.contentAttributes.of({
+                    tabindex: "0",
+                    "aria-labelledby": `${element.dataset.editorId}-label`,
+                    "aria-describedby": `${element.dataset.editorId}-help`,
+                }),
+                EditorView.domEventObservers({
+                    keydown(event, view) {
+                        if (event.key === "Escape") view.setTabFocusMode(2000);
+                    },
+                }),
                 keymap.of([indentWithTab]),
                 language ? languages[language]?.() ?? [] : [],
                 theme,
                 syntaxHighlighting(highlight),
-                editable.of(EditorView.editable.of(!readOnly)),
+                editable.of(access(readOnly)),
                 EditorView.updateListener.of(update => {
-                    if (update.docChanged && !update.transactions.some(transaction => transaction.annotation(external)))
+                    if (element.isConnected && update.docChanged && !update.transactions.some(transaction => transaction.annotation(external)))
                         void dotnet.invokeMethodAsync("EditorChanged");
                 }),
             ],
         }),
     });
     views.set(element, view);
+    const observer = new MutationObserver(() => {
+        if (!element.isConnected) dispose(element);
+    });
+    observer.observe(element.ownerDocument, {childList: true, subtree: true});
+    observers.set(element, observer);
 }
 
 export function getValue(element: HTMLElement): string {
@@ -126,10 +147,12 @@ export function setValue(element: HTMLElement, content: string): void {
 }
 
 export function setReadOnly(element: HTMLElement, readOnly: boolean): void {
-    views.get(element)?.dispatch({effects: editable.reconfigure(EditorView.editable.of(!readOnly))});
+    views.get(element)?.dispatch({effects: editable.reconfigure(access(readOnly))});
 }
 
 export function dispose(element: HTMLElement): void {
+    observers.get(element)?.disconnect();
+    observers.delete(element);
     views.get(element)?.destroy();
     views.delete(element);
 }

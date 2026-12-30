@@ -3,12 +3,23 @@
 @inject ViewerTime Viewer
 
 <div class="chart">
-    <MudChart T="double" ChartType="@(Kind == ChartKind.Bars ? ChartType.Bar : ChartType.Line)" ChartSeries="_series" ChartLabels="_labels"
-              ChartOptions="_options" Width="100%" Height="@($"{Height}px")" />
+    @if (_overBudget)
+    {
+        <p role="status">@(Russian
+            ? "Слишком много данных для графика. Увеличьте шаг или сократите диапазон."
+            : "Too much data for the chart. Choose a larger interval or a shorter range.")</p>
+    }
+    else
+    {
+        <MudChart T="double" ChartType="@(Kind == ChartKind.Bars ? ChartType.Bar : ChartType.Line)" ChartSeries="_series" ChartLabels="_labels"
+                  ChartOptions="_options" Width="100%" Height="@($"{Height}px")" />
+    }
 </div>
 
 @code {
     private const int MostLabels = 10;
+    private bool _overBudget;
+    private static bool Russian => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
 
     private static readonly string[] Palette = [EnfiladeTheme.KleinGlow, EnfiladeTheme.Light, EnfiladeTheme.Ochre, EnfiladeTheme.Mist, EnfiladeTheme.Vermilion];
 
@@ -39,9 +50,26 @@
 
     protected override void OnParametersSet()
     {
-        var buckets = Buckets.Of(Trends, Step, From, To, Viewer.Zone);
+        IReadOnlyList<Bucket> buckets;
+        try
+        {
+            buckets = Buckets.Of(Trends, Step, From, To, Viewer.Zone);
+        }
+        catch (BucketLimitException)
+        {
+            _overBudget = true;
+            _labels = [];
+            _series = [];
+            return;
+        }
+        _overBudget = false;
         var format = Format ?? (value => Words.Number((long)Math.Round(value)));
-        _labels = Thinned([.. buckets.Select(bucket => bucket.Start.ToString(LabelFormat, CultureInfo.CurrentCulture))]);
+        var culture = CultureInfo.CurrentCulture;
+        var calendar = culture.DateTimeFormat.Calendar;
+        if (buckets.Count != 0 && (buckets[0].Start < calendar.MinSupportedDateTime ||
+                                   buckets[^1].Start > calendar.MaxSupportedDateTime))
+            culture = CultureInfo.InvariantCulture;
+        _labels = Thinned([.. buckets.Select(bucket => bucket.Start.ToString(LabelFormat, culture))]);
         _series = [.. Trends.Select((trend, index) => new ChartSeries<double>
         {
             Name = trend.Name,

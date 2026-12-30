@@ -2,34 +2,71 @@ namespace Enfilade;
 
 internal sealed record Bucket(DateTime Start, IReadOnlyList<double> Sums);
 
+internal sealed class BucketLimitException() : InvalidOperationException("Chart bucket budget exceeded.")
+{
+}
+
 internal static class Buckets
 {
+    internal const int MaxBuckets = 4_096;
+    internal const int MaxUnits = 32_768;
+
     public static IReadOnlyList<Bucket> Of(IReadOnlyList<Trend> trends, Period step, DateTimeOffset? from, DateTimeOffset? to, TimeZoneInfo zone)
     {
-        var sums = new SortedDictionary<DateTime, double[]>();
-        for (var index = 0; index < trends.Count; index++)
+        DateTime? first = null;
+        var last = DateTime.MinValue;
+        void Include(DateTimeOffset moment)
         {
-            foreach (var reading in trends[index].Readings)
-                Sums(sums, Start(reading.At, step, zone), trends.Count)[index] += reading.Value;
+            var start = Start(moment, step, zone);
+            if (first is null || start < first.Value)
+                first = start;
+            if (start > last)
+                last = start;
         }
 
         foreach (var bound in new[] { from, to }.OfType<DateTimeOffset>())
-            Sums(sums, Start(bound, step, zone), trends.Count);
-        if (sums.Count == 0)
+            Include(bound);
+        foreach (var trend in trends)
+        {
+            foreach (var reading in trend.Readings)
+                Include(reading.At);
+        }
+        if (first is not { } origin)
             return [];
 
-        var last = sums.Keys.Last();
-        for (var start = sums.Keys.First(); start < last; start = Next(start, step))
-            Sums(sums, start, trends.Count);
-        return [.. sums.Select(pair => new Bucket(pair.Key, pair.Value))];
+        var count = Distance(origin, last, step) + 1;
+        if (count > MaxBuckets || count * (trends.Count + 1L) > MaxUnits)
+            throw new BucketLimitException();
+
+        var sums = new double[(int)count][];
+        var result = new Bucket[sums.Length];
+        var current = origin;
+        for (var i = 0; i < result.Length; i++)
+        {
+            sums[i] = new double[trends.Count];
+            result[i] = new Bucket(current, sums[i]);
+            if (i + 1 < result.Length)
+                current = Next(current, step);
+        }
+
+        for (var index = 0; index < trends.Count; index++)
+        {
+            foreach (var reading in trends[index].Readings)
+            {
+                var start = Start(reading.At, step, zone);
+                sums[(int)Distance(origin, start, step)][index] += reading.Value;
+            }
+        }
+        return result;
     }
 
-    private static double[] Sums(SortedDictionary<DateTime, double[]> sums, DateTime start, int trends)
+    private static long Distance(DateTime first, DateTime last, Period step) => step switch
     {
-        if (!sums.TryGetValue(start, out var values))
-            sums[start] = values = new double[trends];
-        return values;
-    }
+        Period.Hour => (last.Ticks - first.Ticks) / TimeSpan.TicksPerHour,
+        Period.Week => (last.Ticks - first.Ticks) / (7L * TimeSpan.TicksPerDay),
+        Period.Month => (last.Year - first.Year) * 12L + last.Month - first.Month,
+        _ => (last.Ticks - first.Ticks) / TimeSpan.TicksPerDay,
+    };
 
     private static DateTime Start(DateTimeOffset moment, Period step, TimeZoneInfo zone)
     {

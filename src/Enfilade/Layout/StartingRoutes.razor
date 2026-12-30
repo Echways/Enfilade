@@ -1,0 +1,19 @@
+@inject NavigationManager Navigation
+@inject IOptions<EnfiladeOptions> Options
+
+@if (RendererInfo.IsInteractive)
+{
+    <Routes />
+}
+else
+{
+    <main class="empty" data-enfilade-start data-nosnippet>
+        <h1>@Options.Value.Brand</h1>
+        <p role="status">@EnfiladeText.Starting</p>
+        <p>@EnfiladeText.StartHelp</p>
+        <noscript>
+            <p>@EnfiladeText.NoScript</p>
+        </noscript>
+        <a class="link" href="@Navigation.Uri" data-enhance-nav="false">@EnfiladeText.Reload</a>
+    </main>
+}

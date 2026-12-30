@@ -20,13 +20,18 @@ namespace Enfilade.Tests;
 public class PanelAuthorizationTests : PanelContext
 {
     [Theory]
-    [InlineData(true, "guest")]
-    [InlineData(true, "member")]
-    [InlineData(true, "admin")]
-    [InlineData(false, "guest")]
-    [InlineData(false, "member")]
-    [InlineData(false, "admin")]
-    public async Task Menu_http_and_interactive_navigation_follow_the_same_policies(bool privatePanel, string viewer)
+    [InlineData(true, "guest", false, false, false, false, false)]
+    [InlineData(true, "member", false, false, false, false, false)]
+    [InlineData(true, "manager", true, false, true, false, false)]
+    [InlineData(true, "operator", false, false, false, false, false)]
+    [InlineData(true, "admin", true, true, true, true, true)]
+    [InlineData(false, "guest", false, false, false, false, false)]
+    [InlineData(false, "member", true, false, false, true, false)]
+    [InlineData(false, "manager", true, false, true, false, false)]
+    [InlineData(false, "operator", true, true, false, false, false)]
+    [InlineData(false, "admin", true, true, true, true, true)]
+    public async Task Menu_http_and_interactive_routes_agree_for_principal_based_policies(
+        bool privatePanel, string viewer, bool plain, bool admins, bool general, bool reader, bool combined)
     {
         var token = Xunit.TestContext.Current.CancellationToken;
         var login = privatePanel ? "welcome" : null;
@@ -59,14 +64,14 @@ public class PanelAuthorizationTests : PanelContext
         RegisterSections(new EnfiladeBuilder(Services));
 
         var location = Services.GetRequiredService<NavigationManager>();
-        location.NavigateTo("welcome");
+        location.NavigateTo("access-probe");
         var router = Render<CascadingAuthenticationState>(parameters => parameters.AddChildContent<Routes>());
-        var isAdmin = viewer == "admin";
         var signedIn = viewer != "guest";
-        await CheckAsync<EveryonePage>("everyone", privatePanel ? isAdmin : signedIn);
-        await CheckAsync<AdminsPage>("admins", isAdmin);
-        await CheckAsync<DefaultPolicyPage>("default-policy", isAdmin);
-        await CheckAsync<ReaderPage>("reader", privatePanel ? isAdmin : signedIn);
+        await CheckAsync<EveryonePage>("everyone", plain);
+        await CheckAsync<AdminsPage>("admins", admins);
+        await CheckAsync<DefaultPolicyPage>("default-policy", general);
+        await CheckAsync<ReaderPage>("reader", reader);
+        await CheckAsync<CombinedReaderPage>("combined-reader", combined);
         await CheckAsync<WelcomePage>("welcome", allowed: true);
 
         if (privatePanel && !signedIn)
@@ -79,12 +84,29 @@ public class PanelAuthorizationTests : PanelContext
             Assert.Equal("/welcome", language.Headers.Location?.OriginalString);
         }
 
+        void CheckMenu()
+        {
+            Assert.Single(router.FindAll("nav a[href='welcome']"));
+            var text = string.Concat(router.FindAll("nav").Select(nav => nav.TextContent));
+            CheckCaption("GroupScope", admins || plain);
+            CheckCaption("GroupDefault", general);
+            CheckCaption("GroupReading", reader || combined);
+            CheckCaption("GroupPublic", true);
+            CheckCaption("GroupEmpty", false);
+
+            void CheckCaption(string marker, bool visible) =>
+                Assert.Equal(visible ? 1 : 0, text.Split(marker, StringSplitOptions.None).Length - 1);
+        }
+
         async Task CheckAsync<TPage>(string path, bool allowed) where TPage : IComponent
         {
+            if (location.ToBaseRelativePath(location.Uri) != "access-probe")
+                await router.InvokeAsync(() => location.NavigateTo("access-probe"));
             router.WaitForAssertion(() =>
             {
-                Assert.NotNull(router.Find("nav a[href='welcome']"));
-                Assert.Equal(allowed, router.FindAll($"nav a[href='{path}']").Count == 1);
+                Assert.Single(router.FindComponents<AccessProbePage>());
+                CheckMenu();
+                Assert.Equal(allowed ? 1 : 0, router.FindAll($"nav a[href='{path}']").Count);
             });
 
             using var response = await client.GetAsync(path, token);
@@ -93,9 +115,12 @@ public class PanelAuthorizationTests : PanelContext
             await router.InvokeAsync(() => location.NavigateTo(path));
             router.WaitForAssertion(() =>
             {
-                Assert.Equal(allowed, router.FindComponents<TPage>().Count == 1);
-                if (!allowed && !signedIn && privatePanel)
-                    Assert.EndsWith("/welcome", location.Uri, StringComparison.Ordinal);
+                var redirected = !allowed && !signedIn && privatePanel;
+                Assert.Equal(location.ToAbsoluteUri(redirected ? "welcome" : path).AbsoluteUri, location.Uri);
+                Assert.Empty(router.FindComponents<AccessProbePage>());
+                Assert.Equal(allowed ? 1 : 0, router.FindComponents<TPage>().Count);
+                if (redirected)
+                    Assert.Single(router.FindComponents<WelcomePage>());
                 else if (!allowed)
                     Assert.Contains(EnfiladeText.ForbiddenHeading, router.Find("main").TextContent, StringComparison.Ordinal);
             });
@@ -103,15 +128,21 @@ public class PanelAuthorizationTests : PanelContext
     }
 
     private static void RegisterSections(EnfiladeBuilder panel) => panel
-        .AddSection<EveryonePage>("Everyone")
+        .AddCaption("GroupScope")
         .AddSection<AdminsPage>("Admins")
+        .AddSection<EveryonePage>("Everyone")
+        .AddCaption("GroupDefault")
         .AddSection<DefaultPolicyPage>("Default")
+        .AddCaption("GroupReading")
         .AddSection<ReaderPage>("Reader")
-        .AddSection<WelcomePage>("Welcome");
+        .AddSection<CombinedReaderPage>("Combined")
+        .AddCaption("GroupPublic")
+        .AddSection<WelcomePage>("Welcome")
+        .AddCaption("GroupEmpty");
 
     private static void Policies(AuthorizationOptions options, bool privatePanel)
     {
-        options.DefaultPolicy = new AuthorizationPolicyBuilder().RequireRole("admin").Build();
+        options.DefaultPolicy = new AuthorizationPolicyBuilder().RequireClaim("panel").Build();
         if (!privatePanel)
             options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
         options.AddPolicy("reader", policy => policy.RequireClaim("reader"));
@@ -119,7 +150,9 @@ public class PanelAuthorizationTests : PanelContext
 
     private static ClaimsPrincipal PrincipalFor(string viewer) => viewer switch
     {
-        "admin" => new(new ClaimsIdentity([new Claim(ClaimTypes.Name, viewer), new Claim(ClaimTypes.Role, "admin"), new Claim("reader", "yes")], "test")),
+        "admin" => new(new ClaimsIdentity([new Claim(ClaimTypes.Name, viewer), new Claim(ClaimTypes.Role, "admin"), new Claim("panel", "yes"), new Claim("reader", "yes")], "test")),
+        "manager" => new(new ClaimsIdentity([new Claim(ClaimTypes.Name, viewer), new Claim("panel", "yes")], "test")),
+        "operator" => new(new ClaimsIdentity([new Claim(ClaimTypes.Name, viewer), new Claim(ClaimTypes.Role, "admin")], "test")),
         "member" => new(new ClaimsIdentity([new Claim(ClaimTypes.Name, viewer), new Claim("reader", "yes")], "test")),
         _ => new(new ClaimsIdentity()),
     };
@@ -141,3 +174,12 @@ public class PanelAuthorizationTests : PanelContext
         }
     }
 }
+
+[AllowAnonymous]
+[Route("/access-probe")]
+public sealed class AccessProbePage : ComponentBase;
+
+[Authorize(Policy = "reader")]
+[Authorize]
+[Route("/combined-reader")]
+public sealed class CombinedReaderPage : ComponentBase;

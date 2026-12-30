@@ -12,7 +12,9 @@ builder.Services.AddEnfilade(shell =>
 
 With more than one language, the navigation shows a language switch. The choice is stored in the standard ASP.NET Core culture cookie. Built-in strings ship in English and Russian.
 
-`Language` is the default and must be one of `Languages`; otherwise the application fails at startup.
+`Language` is the default. An empty `Languages` list offers only the default language. When the list is populated, it must include the default.
+
+The application resolves every culture with the target .NET runtime at startup. Invalid names fail configuration and identify the affected option. Names are stored in their canonical form, such as `ru-RU`. Matching ignores case. Repeated cultures keep their first position in the switch.
 
 ## Your own texts
 

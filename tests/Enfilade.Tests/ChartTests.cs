@@ -6,6 +6,57 @@ namespace Enfilade.Tests;
 public class ChartTests : PanelContext
 {
     [Fact]
+    public void Month_labels_use_one_calendar_when_the_first_start_is_out_of_range()
+    {
+        var saved = CultureInfo.CurrentCulture;
+        try
+        {
+            var culture = new CultureInfo("ar-SA", false);
+            var calendar = new UmAlQuraCalendar();
+            culture.DateTimeFormat.Calendar = calendar;
+            CultureInfo.CurrentCulture = culture;
+            var min = calendar.MinSupportedDateTime;
+            var start = new DateTime(min.Year, min.Month, 1);
+            Assert.True(start < min);
+
+            string[] Labels(params DateTime[] dates)
+            {
+                var readings = dates.Select(date => new Reading(
+                    new DateTimeOffset(date, TimeSpan.Zero).AddHours(6), 1)).ToArray();
+                var chart = Render<Chart>(parameters => parameters
+                    .Add(chart => chart.Trends, [new Trend("A", readings)])
+                    .Add(chart => chart.Step, Period.Month));
+                return chart.FindComponent<MudChart<double>>().Instance.ChartLabels;
+            }
+
+            var next = start.AddMonths(1);
+            var first = start.ToString("MMM yyyy", CultureInfo.InvariantCulture);
+            var second = next.ToString("MMM yyyy", CultureInfo.InvariantCulture);
+            Assert.Equal([first], Labels(min));
+            Assert.Equal([first, second], Labels(min, next.AddDays(14)));
+            Assert.Equal([next.ToString("MMM yyyy", culture)], Labels(next.AddDays(14)));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = saved;
+        }
+    }
+
+    [Fact]
+    public void Excessive_hour_range_shows_a_controlled_message()
+    {
+        var first = Reading(1, 1);
+        var last = first with { At = first.At.AddDays(365) };
+        var chart = Render<Chart>(parameters => parameters
+            .Add(chart => chart.Trends, [new Trend("A", [first, last])])
+            .Add(chart => chart.Step, Period.Hour));
+
+        Assert.Empty(chart.FindComponents<MudChart<double>>());
+        var message = chart.Find("[role='status']").TextContent;
+        Assert.Contains(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? "шаг" : "interval", message);
+    }
+
+    [Fact]
     public void Chart_renders_one_series_per_trend_with_labels()
     {
         var orders = new Trend("Заказы", [Reading(1, 4), Reading(3, 6)]);

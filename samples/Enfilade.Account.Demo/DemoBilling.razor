@@ -110,7 +110,23 @@ else if (!_loading)
 
     private async Task ApplyAsync(BillingPurpose purpose, bool renew = false)
     {
-        var account = Customer.Apply((await Authentication).User, purpose, renew);
+        var user = (await Authentication).User;
+        if (!string.Equals(Operation, purpose.ToString(), StringComparison.Ordinal))
+            return;
+
+        AccountSnapshot account;
+        try
+        {
+            account = Customer.Apply(user, purpose, renew);
+        }
+        catch (PanelException)
+        {
+            _account = Customer.Load(user);
+            _purpose = DemoCustomer.IsAllowed(_account, purpose) ? purpose : null;
+            StateHasChanged();
+            throw;
+        }
+
         if (purpose == BillingPurpose.ManageSubscription)
             _account = account;
         else

@@ -33,6 +33,36 @@ public class EnfiladeOptionsTests
     }
 
     [Fact]
+    public void Invalid_default_language_fails_without_a_language_list()
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Resolve([], shell => shell.Language = "not/a/culture"));
+
+        Assert.Contains("Enfilade: Language ", error.Message);
+    }
+
+    [Fact]
+    public void Invalid_additional_language_reports_its_index()
+    {
+        var error = Assert.Throws<OptionsValidationException>(() =>
+            Resolve([], shell => shell.Languages = ["en", "not/a/culture"]));
+
+        Assert.Contains("Languages[1]", error.Message);
+    }
+
+    [Fact]
+    public void Language_names_are_canonical_and_duplicates_keep_the_first_position()
+    {
+        var options = Resolve([], shell =>
+        {
+            shell.Language = "ru-ru";
+            shell.Languages = ["EN", "ru-RU", "en", "RU-ru"];
+        });
+
+        Assert.Equal("ru-RU", options.Language);
+        Assert.Equal(["en", "ru-RU"], options.Languages);
+    }
+
+    [Fact]
     public void Default_language_must_be_offered()
     {
         var error = Assert.Throws<OptionsValidationException>(() => Resolve([], shell =>

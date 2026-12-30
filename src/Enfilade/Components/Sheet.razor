@@ -9,6 +9,10 @@
     <TitleContent>
         <h2>@Dialog.Title</h2>
         <button type="button" class="link btn-quiet" @onclick="CloseAsync">@EnfiladeText.Close</button>
+        @if (_escapeFailed)
+        {
+            <span role="status">@EnfiladeText.EscapeUnavailable</span>
+        }
     </TitleContent>
     <DialogContent>
         <CascadingValue Value="_guard" IsFixed="true">
@@ -45,7 +49,8 @@
 
     private readonly SheetGuard _guard = new();
 
-    private string? _escapeTarget;
+    private Func<Task>? _unsubscribe;
+    private bool _escapeFailed;
     private CancellationTokenSource? _discard;
     private Task<bool>? _decision;
     private int _waiters;
@@ -62,19 +67,60 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || Dialog.Options.CloseOnEscapeKey == true)
+        if (!firstRender || _disposed || Dialog.Options.CloseOnEscapeKey == true)
             return;
 
-        _escapeTarget = $"_{Dialog.Id:N}";
-        await Keys.SubscribeAsync(_escapeTarget, new KeyInterceptorOptions(new KeyOptions("Escape", subscribeDown: true)), keys => keys.OnKeyDown("Escape", CloseAsync));
+        var target = $"_{Dialog.Id:N}";
+        await RegisterAsync(
+            async () => await Keys.SubscribeAsync(target,
+                new KeyInterceptorOptions(new KeyOptions("Escape", subscribeDown: true)),
+                keys => keys.OnKeyDown("Escape", CloseAsync)),
+            async () => await Keys.UnsubscribeAsync(target));
+    }
+
+    private async Task RegisterAsync(Func<Task> subscribe, Func<Task> unsubscribe)
+    {
+        try
+        {
+            await subscribe();
+        }
+        catch (Exception error) when (BrowserInterop.Expected(error))
+        {
+            if (!_disposed)
+            {
+                _escapeFailed = true;
+                StateHasChanged();
+            }
+            await ReleaseAsync(unsubscribe);
+            return;
+        }
+
+        if (_disposed)
+            await ReleaseAsync(unsubscribe);
+        else
+            _unsubscribe = unsubscribe;
     }
 
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
         _discard?.Cancel();
-        if (_escapeTarget is not null)
-            await Keys.UnsubscribeAsync(_escapeTarget);
+        var unsubscribe = _unsubscribe;
+        _unsubscribe = null;
+        if (unsubscribe is not null)
+            await ReleaseAsync(unsubscribe);
+    }
+
+    private static async Task ReleaseAsync(Func<Task> unsubscribe)
+    {
+        try
+        {
+            await unsubscribe();
+        }
+        catch (Exception error) when (BrowserInterop.Expected(error))
+        {
+            // The browser or circuit may already have gone away.
+        }
     }
 
     private async Task CloseAsync()

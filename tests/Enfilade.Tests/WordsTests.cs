@@ -20,6 +20,21 @@ public class WordsTests
         Assert.Equal("tnk_AB…XYZ", Words.Middle("tnk_ABCDEFGHIJKLMNOPQRSTUVWXYZ", 10));
 
     [Theory]
+    [InlineData("A😀BC", 4, "A…C")]
+    [InlineData("ABC😀", 4, "AB…")]
+    [InlineData("ABCDE", 4, "AB…E")]
+    [InlineData("😀", 1, "…")]
+    [InlineData("A😀😀", 4, "A…")]
+    public void Middle_preserves_utf16_at_both_cuts(string text, int length, string expected)
+    {
+        var result = Words.Middle(text, length);
+
+        Assert.Equal(expected, result);
+        Assert.InRange(result.Length, 1, length);
+        _ = new System.Text.UTF8Encoding(false, true).GetBytes(result);
+    }
+
+    [Theory]
     [InlineData(1, "…")]
     [InlineData(2, "t…")]
     [InlineData(3, "t…Z")]

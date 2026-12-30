@@ -13,12 +13,14 @@ internal sealed class DemoAccountService(DemoCustomer customer) : IAccountServic
         return Task.FromResult(new Uri(BillingPath(purpose), UriKind.Relative));
     }
 
+    // Local simulation only. This stable route does not create a provider session.
     internal static string BillingPath(BillingPurpose purpose) => $"demo/billing/{purpose}";
 }
 
 internal sealed class DemoCustomer
 {
     internal const string Id = "fieldwork-demo";
+    internal const string InvoicePath = "demo/invoice";
 
     private static readonly AccountMoney Price = new(24.00m, "USD");
     private readonly object _gate = new();
@@ -30,7 +32,7 @@ internal sealed class DemoCustomer
         CanManagePayment = true,
         Invoices =
         [
-            new("FW-2026-0124", DateTimeOffset.UtcNow.AddDays(-12), Price, InvoiceStatus.Paid, new("demo/invoice", UriKind.Relative)),
+            new("FW-2026-0124", DateTimeOffset.UtcNow.AddDays(-12), Price, InvoiceStatus.Paid, new(InvoicePath, UriKind.Relative)),
             new("FW-2026-0112", DateTimeOffset.UtcNow.AddDays(-42), Price, InvoiceStatus.Paid),
             new("FW-2026-0103", DateTimeOffset.UtcNow.AddDays(-72), Price, InvoiceStatus.Paid),
             new("FW-2026-0091", DateTimeOffset.UtcNow.AddDays(-102), Price, InvoiceStatus.Paid),
@@ -49,6 +51,17 @@ internal sealed class DemoCustomer
         EnsureCustomer(user);
         lock (_gate)
             return _account;
+    }
+
+    internal string? InvoiceText(ClaimsPrincipal user)
+    {
+        foreach (var invoice in Load(user).Invoices)
+        {
+            if (invoice.DocumentUrl?.OriginalString == InvoicePath)
+                return FormattableString.Invariant($"{invoice.Number}\nFieldwork Studio · {invoice.Total.Amount:F2} {invoice.Total.Currency}\n{invoice.Status}\nDemonstration invoice");
+        }
+
+        return null;
     }
 
     internal AccountSnapshot Apply(ClaimsPrincipal user, BillingPurpose purpose, bool renew)

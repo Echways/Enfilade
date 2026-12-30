@@ -54,6 +54,22 @@ window.enfilade = {
 (() => {
     const modal = document.getElementById("components-reconnect-modal");
 
+    const announce = state => {
+        const status = modal.querySelector("[role=status]");
+        const message = {
+            show: ".wire-show",
+            failed: ".wire-failed",
+            paused: ".wire-paused",
+            "resume-failed": ".wire-resume-failed",
+        }[state];
+        if (message) {
+            const text = modal.querySelector(`p${message}`).textContent;
+            if (status.textContent !== text) status.textContent = text;
+        } else if (state === "hide") {
+            status.textContent = "";
+        }
+    };
+
     const retryWhenVisible = async () => {
         if (document.visibilityState === "visible") {
             await retry();
@@ -80,13 +96,16 @@ window.enfilade = {
             }
         } catch {
             modal.classList.replace("components-reconnect-paused", "components-reconnect-resume-failed");
+            announce("resume-failed");
         }
     };
 
     modal?.addEventListener("components-reconnect-state-changed", ({ detail }) => {
-        if (detail.state === "show") {
+        if (!modal.open && ["show", "failed", "paused", "resume-failed"].includes(detail.state)) {
             modal.showModal();
-        } else if (detail.state === "hide") {
+        }
+        announce(detail.state);
+        if (detail.state === "hide") {
             modal.close();
         } else if (detail.state === "failed") {
             document.addEventListener("visibilitychange", retryWhenVisible);

@@ -70,8 +70,33 @@ public class CodeEditorTests : PanelContext
         var editor = Render<CodeEditor>();
 
         editor.Render(parameters => parameters.Add(component => component.ReadOnly, true));
+        editor.Render(parameters => parameters.Add(component => component.ReadOnly, true));
+        editor.Render(parameters => parameters.Add(component => component.ReadOnly, false));
+        editor.Render(parameters => parameters.Add(component => component.ReadOnly, false));
 
-        Assert.Equal(true, Assert.Single(module.Invocations["setReadOnly"]).Arguments[1]);
+        Assert.Equal(new[] { true, false },
+            module.Invocations["setReadOnly"].Select(call => Assert.IsType<bool>(call.Arguments[1])));
+    }
+
+    [Fact]
+    public async Task Rerender_keeps_the_document_and_the_initial_language()
+    {
+        var module = JSInterop.SetupModule(Module);
+        module.SetupVoid("create", _ => true).SetVoidResult();
+        module.Setup<string>("getValue", _ => true).SetResult("draft");
+        var changes = 0;
+        var editor = Render<CodeEditor>(parameters => parameters
+            .Add(component => component.Value, "initial")
+            .Add(component => component.OnChange, () => changes++));
+
+        editor.Render(parameters => parameters
+            .Add(component => component.Value, "replacement")
+            .Add(component => component.Language, "python"));
+
+        Assert.Single(module.Invocations["create"]);
+        Assert.Empty(module.Invocations["setValue"]);
+        Assert.Equal("draft", await editor.Instance.GetValueAsync());
+        Assert.Equal(0, changes);
     }
 
     [Fact]
