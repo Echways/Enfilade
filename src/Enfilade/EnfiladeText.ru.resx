@@ -117,6 +117,9 @@
   <data name="StepDone" xml:space="preserve">
     <value>Шаг выполнен</value>
   </data>
+  <data name="PageRefreshIncomplete" xml:space="preserve">
+    <value>Не все данные страницы удалось обновить.</value>
+  </data>
   <data name="StepFailed" xml:space="preserve">
     <value>Шаг не удался</value>
   </data>
