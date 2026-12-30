@@ -19,24 +19,25 @@ internal static class LanguageChoice
         if (spoken.Length < 2)
             return null;
 
-        var current = Array.IndexOf(spoken, CultureInfo.CurrentUICulture.Name);
+        var current = Array.FindIndex(spoken, name => StringComparer.OrdinalIgnoreCase.Equals(name, CultureInfo.CurrentUICulture.Name));
         return CultureInfo.GetCultureInfo(spoken[(current + 1) % spoken.Length]);
     }
 
     public static string Title(CultureInfo culture) => Words.Sentence(culture.NativeName);
 
     public static string Path(NavigationManager navigation, CultureInfo culture) =>
-        $"language/{culture.Name}?back={Uri.EscapeDataString(navigation.ToBaseRelativePath(navigation.Uri))}";
+        $"language/{Uri.EscapeDataString(culture.Name)}?back={Uri.EscapeDataString(navigation.ToBaseRelativePath(navigation.Uri))}";
 
     internal static IResult Choose(HttpContext context, string culture, string? back, IOptions<EnfiladeOptions> options)
     {
-        if (!Spoken(options.Value).Contains(culture, StringComparer.Ordinal))
+        var canonical = Array.Find(Spoken(options.Value), name => StringComparer.OrdinalIgnoreCase.Equals(name, culture));
+        if (canonical is null)
             return Results.NotFound();
 
         var home = context.Request.PathBase + "/";
         context.Response.Cookies.Append(
             CookieRequestCultureProvider.DefaultCookieName,
-            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(canonical)),
             new CookieOptions { Path = home, MaxAge = Remembered, HttpOnly = true, IsEssential = true, SameSite = SameSiteMode.Lax });
         return Results.LocalRedirect(home + back?.TrimStart('/', '\\'));
     }

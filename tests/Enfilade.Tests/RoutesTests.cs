@@ -18,20 +18,30 @@ public class RoutesTests : PanelContext
 
         var routes = Render<Routes>();
 
-        routes.WaitForAssertion(() => Assert.Contains(EnfiladeText.ForbiddenHeading, routes.Find("main").TextContent));
-        Assert.NotEmpty(routes.FindAll("nav a"));
+        routes.WaitForAssertion(() =>
+        {
+            Assert.Contains(EnfiladeText.ForbiddenHeading, routes.Find("main").TextContent);
+            Assert.Empty(routes.FindComponents<AdminsPage>());
+            Assert.Single(routes.FindAll("nav a[href='everyone']"));
+            Assert.Empty(routes.FindAll("nav a[href='admins']"));
+        });
     }
 
     [Fact]
     public void Anonymous_visitor_goes_to_sign_in()
     {
         AddAuthorization();
-        new EnfiladeBuilder(Services).AddSection<AdminsPage>("Админы");
-        Services.Configure<EnfiladeOptions>(options => options.LoginPath = "login");
+        new EnfiladeBuilder(Services).AddSection<AdminsPage>("Админы").AddSection<WelcomePage>("Вход");
+        Services.Configure<EnfiladeOptions>(options => options.LoginPath = "welcome");
         Navigation.NavigateTo("admins");
 
-        Render<Routes>();
+        var routes = Render<Routes>();
 
-        Assert.EndsWith("/login", Navigation.Uri);
+        routes.WaitForAssertion(() =>
+        {
+            Assert.EndsWith("/welcome", Navigation.Uri, StringComparison.Ordinal);
+            Assert.Single(routes.FindComponents<WelcomePage>());
+            Assert.Empty(routes.FindComponents<AdminsPage>());
+        });
     }
 }

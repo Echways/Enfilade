@@ -17,6 +17,7 @@ public static class EnfiladeServices
     {
         var options = services.AddOptions<EnfiladeOptions>()
             .BindConfiguration(ConfigurationSection)
+            .PostConfigure(EnfiladeOptions.NormalizeLanguages)
             .Validate(EnfiladeOptions.SpeaksItsLanguage, "Enfilade: Language must be one of Languages")
             .Validate(EnfiladeOptions.RefreshesAtAll, "Enfilade: AutoRefreshInterval is outside the supported timer range")
             .Validate(EnfiladeOptions.KnowsItsTimeZone, "Enfilade: TimeZone must be a known time zone id")

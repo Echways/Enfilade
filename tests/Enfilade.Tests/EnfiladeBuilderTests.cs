@@ -67,6 +67,35 @@ public class EnfiladeBuilderTests
         Assert.Equal([typeof(Clients).Assembly], options.Assemblies);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Routing_assemblies_follow_registration_even_after_an_early_read(bool pagesFirst)
+    {
+        var pages = typeof(ComponentBase).Assembly;
+        var sections = typeof(Clients).Assembly;
+        var options = Build(panel =>
+        {
+            if (pagesFirst)
+                panel.AddPages(pages);
+            else
+                panel.AddSection<Clients>("Clients");
+
+            panel.Services.Configure<EnfiladeOptions>(current => Assert.Single(current.AdditionalAssemblies));
+            panel.AddPages(typeof(EnfiladeOptions).Assembly);
+            if (pagesFirst)
+                panel.AddSection<Clients>("Clients");
+            else
+                panel.AddPages(pages);
+        });
+
+        Assert.Collection(options.AdditionalAssemblies.OrderBy(assembly => assembly != pages),
+            assembly => Assert.Equal(pages, assembly),
+            assembly => Assert.Equal(sections, assembly));
+        options.Assemblies.Remove(pages);
+        Assert.Same(sections, Assert.Single(options.AdditionalAssemblies));
+    }
+
     [Fact]
     public void Plain_titles_need_no_lambda()
     {
