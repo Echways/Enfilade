@@ -58,8 +58,12 @@ Clicking the default version checks GitHub for a stable Enfilade release. If you
 builder.Services.AddScoped<IVersionUpdates, MyVersionUpdates>();
 ```
 
-Return `null` from `CheckAsync` when no newer release is available. Return a
-`VersionUpdate` with a version and an HTTPS release notes URL when one is available.
+Return `null` from `CheckAsync` only after a successful check finds no newer release.
+Return a `VersionUpdate` with a version and an HTTPS release notes URL when one is available.
+If the check fails, throw an exception so the dialog can report the failure.
+`GitHubVersionUpdates` treats HTTP 404 as a failed check because GitHub can return
+it for an inaccessible repository or a repository without a stable release.
+
 Use `GitHubVersionUpdates` with an `HttpClient` and an `owner/repo` name to check
 GitHub releases. An optional `InstallAsync` callback runs only when a user clicks
 **Start update**. The host should verify permission inside that callback.

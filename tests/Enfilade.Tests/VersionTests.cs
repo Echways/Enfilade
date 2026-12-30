@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using Enfilade.Layout;
 using Microsoft.Extensions.Configuration;
@@ -51,6 +52,32 @@ public class VersionTests : PanelContext
         layout.Find(".confirm-foot .pigment").Click();
 
         layout.WaitForAssertion(() => Assert.True(source.Installed));
+    }
+
+    [Fact]
+    public void The_dialog_reports_a_missing_GitHub_release_as_a_failed_check() =>
+        AssertGitHubStatus(HttpStatusCode.NotFound, "{}", EnfiladeText.UpdateCheckFailed);
+
+    [Fact]
+    public void The_dialog_reports_a_matching_GitHub_release_as_up_to_date() =>
+        AssertGitHubStatus(HttpStatusCode.OK, """{"tag_name":"v1.2.3"}""", EnfiladeText.UpToDate);
+
+    [Fact]
+    public void The_dialog_reports_a_newer_GitHub_release_as_available() =>
+        AssertGitHubStatus(HttpStatusCode.OK, """{"tag_name":"v1.2.4"}""",
+            Words.Format(EnfiladeText.UpdateAvailable, "1.2.4"));
+
+    private void AssertGitHubStatus(HttpStatusCode status, string body, string expected)
+    {
+        ConfigureVersion("1.2.3", showVersion: true);
+        using var http = new HttpClient(new GitHubVersionUpdatesTests.GitHubResponse(status, body));
+        Services.AddSingleton<IVersionUpdates>(new GitHubVersionUpdates(http, "Echways/Enfilade"));
+        var layout = Render<MainLayout>();
+
+        layout.Find("button.version").Click();
+
+        layout.WaitForAssertion(() =>
+            Assert.Equal(expected, layout.Find("[role=status]").TextContent.Trim()));
     }
 
     [Fact]

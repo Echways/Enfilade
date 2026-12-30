@@ -21,17 +21,20 @@ public class GitHubVersionUpdatesTests
             Assert.Equal($"https://github.com/Echways/Enfilade/releases/tag/{tag}", update?.ReleaseNotes.AbsoluteUri);
     }
 
-    [Fact]
-    public async Task A_rate_limit_is_reported_as_a_failed_check()
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task An_unsuccessful_response_is_reported_as_a_failed_check(HttpStatusCode status)
     {
-        using var http = new HttpClient(new GitHubResponse(HttpStatusCode.Forbidden, "{}"));
+        using var http = new HttpClient(new GitHubResponse(status, "{}"));
         var updates = new GitHubVersionUpdates(http, "Echways/Enfilade");
 
-        await Assert.ThrowsAsync<HttpRequestException>(() =>
+        var failure = await Assert.ThrowsAsync<HttpRequestException>(() =>
             updates.CheckAsync("0.3.5", Xunit.TestContext.Current.CancellationToken));
+        Assert.Equal(status, failure.StatusCode);
     }
 
-    private sealed class GitHubResponse(HttpStatusCode status, string body) : HttpMessageHandler
+    internal sealed class GitHubResponse(HttpStatusCode status, string body) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
