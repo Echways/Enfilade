@@ -35,10 +35,11 @@ internal static class LanguageChoice
             return Results.NotFound();
 
         var home = context.Request.PathBase + "/";
+        var cookiePath = context.Request.PathBase.HasValue ? context.Request.PathBase.Value! : "/";
         context.Response.Cookies.Append(
             CookieRequestCultureProvider.DefaultCookieName,
             CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(canonical)),
-            new CookieOptions { Path = home, MaxAge = Remembered, HttpOnly = true, IsEssential = true, SameSite = SameSiteMode.Lax });
+            new CookieOptions { Path = cookiePath, MaxAge = Remembered, HttpOnly = true, IsEssential = true, SameSite = SameSiteMode.Lax });
         return Results.LocalRedirect(home + back?.TrimStart('/', '\\'));
     }
 }
