@@ -153,6 +153,9 @@
   <data name="Search" xml:space="preserve">
     <value>Search</value>
   </data>
+  <data name="ListingRangeUnavailable" xml:space="preserve">
+    <value>The requested range is unavailable.</value>
+  </data>
   <data name="NothingFound" xml:space="preserve">
     <value>Nothing found</value>
   </data>

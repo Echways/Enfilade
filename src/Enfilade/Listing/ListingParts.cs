@@ -20,7 +20,10 @@ internal sealed class ListingParts<TPart>(Action<IReadOnlyList<TPart>, TPart>? a
         }
         else
         {
-            _parts[_parts.IndexOf(current)] = next;
+            var index = _parts.IndexOf(current);
+            if (admit is not null)
+                admit(_parts.Where((_, position) => position != index).ToArray(), next);
+            _parts[index] = next;
         }
 
         return next;

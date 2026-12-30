@@ -34,6 +34,71 @@ public class ListingTests : PanelContext
     }
 
     [Fact]
+    public void Changing_page_size_reloads_the_same_items()
+    {
+        Navigation.NavigateTo("?page=2");
+        var items = Order.Sixty;
+        var listing = Render<OrderListing>(parameters => parameters.Add(host => host.Items, items));
+        listing.WaitForAssertion(() => Assert.Equal(25, listing.FindAll("tbody tr").Count));
+
+        listing.Render(parameters => parameters.Add(host => host.PageSize, 10));
+
+        listing.WaitForAssertion(() =>
+        {
+            Assert.Equal(10, listing.FindAll("tbody tr").Count);
+            Assert.Contains("Клиент 11", listing.Find("tbody tr").TextContent);
+        });
+    }
+
+    [Fact]
+    public async Task Recovered_page_replaces_the_address_without_reloading()
+    {
+        Navigation.NavigateTo("?page=5&extra=&extra=value");
+        var pages = new List<int>();
+        var listing = Render<OrderListing>(parameters => parameters.Add(host => host.Load, (query, token) =>
+        {
+            pages.Add(query.Page);
+            return Order.PageAsync(query, token);
+        }));
+
+        listing.WaitForAssertion(() =>
+        {
+            var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+            Assert.Equal("3", query["page"]);
+            Assert.Equal(new[] { "", "value" }, query["extra"].ToArray());
+        });
+        await listing.InvokeAsync(listing.Instance.Listing.RefreshAsync);
+        Assert.Equal([5, 3, 3], pages);
+    }
+
+    [Fact]
+    public async Task Superseded_empty_page_never_starts_its_fallback()
+    {
+        var gate = new TaskCompletionSource<ListPage<Order>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken oldToken = default;
+        var pages = new List<int>();
+        var listing = Render<OrderListing>(parameters => parameters.Add(host => host.Load, (query, token) =>
+        {
+            pages.Add(query.Page);
+            if (query.Page != 5)
+                return Order.PageAsync(query, token);
+            oldToken = token;
+            return gate.Task;
+        }));
+        listing.WaitForElement("tbody tr");
+
+        Navigation.NavigateTo("?page=5");
+        listing.WaitForAssertion(() => Assert.Contains(5, pages));
+        Navigation.NavigateTo("?page=2");
+        listing.WaitForAssertion(() => Assert.Contains("Клиент 26", listing.Find("tbody tr").TextContent));
+        Assert.True(oldToken.IsCancellationRequested);
+
+        await listing.InvokeAsync(() => gate.SetResult(new ListPage<Order>([], 60)));
+        await listing.InvokeAsync(listing.Instance.Listing.RefreshAsync);
+        Assert.Equal([1, 5, 2, 2], pages);
+    }
+
+    [Fact]
     public void Sorting_writes_the_address()
     {
         var listing = Render<OrderListing>(parameters => parameters.Add(host => host.Items, Order.Sixty));

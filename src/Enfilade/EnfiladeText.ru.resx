@@ -153,6 +153,9 @@
   <data name="Search" xml:space="preserve">
     <value>Поиск</value>
   </data>
+  <data name="ListingRangeUnavailable" xml:space="preserve">
+    <value>Запрошенный диапазон недоступен.</value>
+  </data>
   <data name="NothingFound" xml:space="preserve">
     <value>Ничего не найдено</value>
   </data>

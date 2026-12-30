@@ -57,7 +57,7 @@
         }
         else
         {
-            @if (Selectable)
+            @if (Selectable && _rowsCurrent)
             {
                 <div class="chosen-zone" aria-live="polite">
                     @if (_chosen.Count > 0)
@@ -72,7 +72,7 @@
             <MudTable T="TItem" Items="_page.Items" Elevation="0" Class="@(Dense ? "tbl dense" : "tbl")" Breakpoint="Breakpoint.Xs"
                       RowClass="@(Opens ? "click" : null)" OnRowClick="@(Opens ? EventCallback.Factory.Create<TableRowClickEventArgs<TItem>>(this, OpenRowAsync) : default)">
                 <HeaderContent>
-                    @if (Selectable)
+                    @if (Selectable && _rowsCurrent)
                     {
                         <MudTh Class="pick">
                             <MudCheckBox T="bool" Value="AllChosen" ValueChanged="ChooseAll" AriaLabel="@EnfiladeText.SelectAll" Dense="true" />
@@ -96,7 +96,7 @@
                     }
                 </HeaderContent>
                 <RowTemplate>
-                    @if (Selectable)
+                    @if (Selectable && _rowsCurrent)
                     {
                         var item = context;
                         <MudTd Class="pick">
@@ -105,12 +105,12 @@
                     }
                     @foreach (var (cell, index) in _context.Cells.Select((cell, index) => (cell, index)))
                     {
-                        <MudTd DataLabel="@cell.Title" Class="@(cell.Number ? "num" : null)">
-                            @if (index == 0 && Href is not null)
+                        <MudTd inert="@(!_rowsCurrent)" DataLabel="@cell.Title" Class="@(cell.Number ? "num" : null)">
+                            @if (index == 0 && _rowsCurrent && Href is not null)
                             {
                                 <a class="row-link" href="@Href(context)" @onclick:stopPropagation="true">@cell.Render(context)</a>
                             }
-                            else if (index == 0 && OnOpen.HasDelegate)
+                            else if (index == 0 && _rowsCurrent && OnOpen.HasDelegate)
                             {
                                 var item = context;
                                 <button type="button" class="row-open" @onclick="() => OnOpen.InvokeAsync(item)" @onclick:stopPropagation="true">@cell.Render(context)</button>
@@ -124,12 +124,19 @@
                 </RowTemplate>
             </MudTable>
             <div class="pager">
-                <span>@Words.Format(EnfiladeText.PageRange, Words.Number(First), Words.Number(Last), Words.Number(_page.Total))</span>
+                @if (_page.Items.Count == 0)
+                {
+                    <span role="status">@EnfiladeText.ListingRangeUnavailable</span>
+                }
+                else
+                {
+                    <span>@Words.Format(EnfiladeText.PageRange, Words.Number(First), Words.Number(Last), Words.Number(_page.Total))</span>
+                }
                 @if (Pages > 1)
                 {
-                    <button type="button" class="link" aria-label="@EnfiladeText.PreviousPage" title="@EnfiladeText.PreviousPage" disabled="@(_shown <= 1)"
+                    <button type="button" class="link" aria-label="@EnfiladeText.PreviousPage" title="@EnfiladeText.PreviousPage" disabled="@(!_rowsCurrent || _shown <= 1)"
                             @onclick="() => GoToPageAsync(_shown - 1)">←</button>
-                    <button type="button" class="link" aria-label="@EnfiladeText.NextPage" title="@EnfiladeText.NextPage" disabled="@(_shown >= Pages)"
+                    <button type="button" class="link" aria-label="@EnfiladeText.NextPage" title="@EnfiladeText.NextPage" disabled="@(!_rowsCurrent || _shown >= Pages)"
                             @onclick="() => GoToPageAsync(_shown + 1)">→</button>
                 }
             </div>
@@ -148,9 +155,9 @@
     private ListQuery<TItem>? _query;
     private HashSet<object> _chosen = [];
     private Func<TItem, object> _key = item => item!;
-    private string? _shownSignature;
-    private IReadOnlyCollection<TItem>? _items;
-    private string? _loaded;
+    private Request? _loaded;
+    private Request? _recoveredFrom;
+    private bool _rowsCurrent;
     private SortOrder? _sort;
     private SortOrder? _requestedSort;
     private int _shown = 1;
@@ -210,11 +217,16 @@
 
     private bool AllChosen => _page is { Items.Count: > 0 } page && page.Items.All(Picked);
 
-    private bool Opens => Href is not null || OnOpen.HasDelegate;
+    private bool Opens => _rowsCurrent && (Href is not null || OnOpen.HasDelegate);
 
-    private int Pages => _page is null ? 1 : (int)Math.Max(1, (_page.Total + PageSize - 1) / PageSize);
+    private int Pages => _page is null ? 1 : LastPage(_page.Total, _query!.Size);
 
-    private long First => (_shown - 1L) * PageSize + 1;
+    private static int LastPage(long total, int size) =>
+        (int)Math.Clamp(total / size + (total % size > 0 ? 1 : 0), 1, MaxPage(size));
+
+    private static long MaxPage(int size) => Math.Min(int.MaxValue, int.MaxValue / (long)size + 1);
+
+    private long First => (_shown - 1L) * _query!.Size + 1;
 
     private long Last => First + _page!.Items.Count - 1;
 
@@ -242,7 +254,7 @@
         Navigation.LocationChanged += LocationChanged;
     }
 
-    protected override async Task OnParametersSetAsync()
+    protected override void OnParametersSet()
     {
         if ((Load is null) == (Items is null))
             throw new InvalidOperationException("Enfilade: a Listing needs either Load or Items, not both");
@@ -251,22 +263,21 @@
         if (Selectable && Load is not null && ItemKey is null && !ComparedByValue)
             throw new InvalidOperationException(
                 $"Enfilade: a selectable Listing with Load needs ItemKey, such as item => item.Id: every load brings new {typeof(TItem).Name} instances, and they compare by reference");
-
-        _key = ItemKey ?? (item => item!);
-
-        var itemsChanged = !ReferenceEquals(_items, Items);
-        _items = Items;
-        if (_ready && itemsChanged)
-            await LoadAsync();
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
-            return;
-
         _ready = true;
-        await LoadAsync();
+        return ReloadIfChangedAsync();
+    }
+
+    private Task ReloadIfChangedAsync()
+    {
+        if (!_ready || _disposed)
+            return Task.CompletedTask;
+        var request = RequestFor(_context.Address);
+        return _loaded?.Matches(request) == true || _recoveredFrom?.Matches(request) == true
+            ? Task.CompletedTask : LoadAsync(request);
     }
 
     public void Dispose()
@@ -278,38 +289,66 @@
         _loading?.Dispose();
     }
 
-    private async Task LoadAsync()
+    private Task LoadAsync()
     {
         if (_disposed)
-            return;
+            return Task.CompletedTask;
+        var request = RequestFor(_context.Address);
+        return LoadAsync(_recoveredFrom?.Matches(request) == true ? _loaded! : request);
+    }
 
+    private async Task LoadAsync(Request request)
+    {
+        var same = _loaded?.Matches(request) == true;
         _loading?.Cancel();
-        var loading = _loading = new CancellationTokenSource();
-        var address = _context.Address;
-        var signature = _loaded = Signature(address);
+        using var loading = new CancellationTokenSource();
+        _loading = loading;
+        _loaded = request;
         _failure = null;
+        if (!same)
+        {
+            _chosen.Clear();
+            _rowsCurrent = false;
+            _key = request.ItemKey ?? (item => item!);
+            StateHasChanged();
+        }
+
         try
         {
-            var query = QueryFor(address, address.Page);
-            var page = await FetchAsync(query, loading.Token);
-            if (page.Items.Count == 0 && page.Total > 0 && query.Page > 1)
-            {
-                query = QueryFor(address, (int)((page.Total + PageSize - 1) / PageSize));
-                page = await FetchAsync(query, loading.Token);
-            }
-
-            if (loading.IsCancellationRequested)
+            var query = request.Query;
+            var page = await request.FetchAsync(query, loading.Token);
+            if (!IsCurrent(loading))
                 return;
 
-            _chosen = signature == _shownSignature ? [.. page.Items.Select(_key).Where(_chosen.Contains)] : [];
-            _shownSignature = signature;
+            var recovered = false;
+            if (page.Items.Count == 0 && query.Page > 1)
+            {
+                var lastPage = LastPage(page.Total, query.Size);
+                if (query.Page > lastPage)
+                {
+                    query = request.OnPage(lastPage);
+                    page = await request.FetchAsync(query, loading.Token);
+                    if (!IsCurrent(loading))
+                        return;
+                    recovered = true;
+                }
+            }
+
+            _chosen.IntersectWith(page.Items.Select(_key));
+            _rowsCurrent = true;
             _page = page;
             _query = query;
             _shown = query.Page;
             _sort = query.Sort;
             _source.Report(page.Total, Time.GetUtcNow());
+            if (recovered && IsCurrent(loading) && request.Matches(RequestFor(_context.Address)))
+            {
+                _recoveredFrom = request;
+                _loaded = request with { Query = query };
+                await _context.GoAsync(address => address with { Page = query.Page }, replace: true);
+            }
         }
-        catch (Exception) when (loading.IsCancellationRequested)
+        catch (Exception) when (!IsCurrent(loading))
         {
             return;
         }
@@ -317,34 +356,43 @@
         {
             _failure = Errors.Describe(exception, Logger, EnfiladeText.LoadFailed);
         }
+        finally
+        {
+            if (ReferenceEquals(_loading, loading))
+                _loading = null;
+        }
 
-        StateHasChanged();
+        if (!_disposed)
+            StateHasChanged();
     }
 
-    private Task<ListPage<TItem>> FetchAsync(ListQuery<TItem> query, CancellationToken token) =>
-        Load is not null ? Load(query, token) : Task.FromResult(Items!.ToPage(query));
+    private bool IsCurrent(CancellationTokenSource loading) =>
+        !_disposed && ReferenceEquals(_loading, loading) && !loading.IsCancellationRequested;
 
-    private ListQuery<TItem> QueryFor(ListingAddress address, int page)
+    private Request RequestFor(ListingAddress address)
     {
         var sorted = SortFor(address);
         var filters = _context.Filters
-            .Select(filter => (filter, raw: address.Filters.GetValueOrDefault(filter.Name)))
-            .Select(pair => (pair.filter.Name, pair.raw, condition: pair.raw is null ? null : pair.filter.ConditionFor(pair.raw)))
-            .Where(pair => pair.condition is not null)
-            .ToList();
-        IEnumerable<Expression<Func<TItem, bool>>> searched = string.IsNullOrEmpty(address.Search) || SearchBy.Count == 0
+            .Select(filter => (Filter: filter, Raw: address.Filters.GetValueOrDefault(filter.Name)))
+            .Select(pair => (pair.Filter, pair.Raw, Condition: pair.Raw is null ? null : pair.Filter.ConditionFor(pair.Raw)))
+            .Where(pair => pair.Condition is not null)
+            .ToArray();
+        var search = string.IsNullOrEmpty(address.Search) ? null : address.Search;
+        IEnumerable<Expression<Func<TItem, bool>>> searched = search is null || SearchBy.Count == 0
             ? []
-            : [Load is null ? Conditions.SearchInMemory(SearchBy, address.Search) : Conditions.Search(SearchBy, address.Search)];
-        return new ListQuery<TItem>
+            : [Load is null ? Conditions.SearchInMemory(SearchBy, search) : Conditions.Search(SearchBy, search)];
+        var query = new ListQuery<TItem>
         {
-            Page = page,
+            Page = address.Page,
             Size = PageSize,
-            Search = address.Search,
+            Search = search,
             Sort = sorted?.Sort,
             Order = sorted?.Order,
-            Filters = filters.ToDictionary(pair => pair.Name, pair => pair.raw!, StringComparer.Ordinal),
-            Conditions = [.. filters.Select(pair => pair.condition!), .. searched],
+            Filters = filters.ToDictionary(pair => pair.Filter.Name, pair => pair.Raw!, StringComparer.Ordinal),
+            Conditions = [.. filters.Select(pair => pair.Condition!), .. searched],
         };
+        return new Request(Name, Load, Items, Selectable, ItemKey, query,
+            search is null ? [] : [.. SearchBy], [.. filters.Select(pair => (pair.Filter, pair.Raw!))]);
     }
 
     private (SortOrder Sort, LambdaExpression Order)? Sorted(SortOrder? sort) =>
@@ -352,17 +400,13 @@
             ? (sort, order)
             : null;
 
-    private string Signature(ListingAddress address) => string.Join(
-        '\n',
-        [address.Page.ToString(System.Globalization.CultureInfo.InvariantCulture), address.Search, address.Sort?.ToString(),
-            .. _context.Filters.Select(filter => address.Filters.GetValueOrDefault(filter.Name))]);
-
     private void LocationChanged(object? sender, LocationChangedEventArgs args)
     {
         _ = InvokeAsync(() =>
         {
             _requestedSort = null;
-            return Signature(_context.Address) != _loaded ? LoadAsync() : Task.CompletedTask;
+            _recoveredFrom = null;
+            return ReloadIfChangedAsync();
         });
     }
 
@@ -387,19 +431,21 @@
 
     private void Choose(TItem item, bool on)
     {
+        if (!_rowsCurrent || _page is null || !_page.Items.Contains(item))
+            return;
         if (on)
             _chosen.Add(_key(item));
         else
             _chosen.Remove(_key(item));
     }
 
-    private void ChooseAll(bool on) => _chosen = on ? [.. _page!.Items.Select(_key)] : [];
+    private void ChooseAll(bool on) => _chosen = on && _rowsCurrent && _page is { } page ? [.. page.Items.Select(_key)] : [];
 
     private Task GoToPageAsync(int page) => _context.GoAsync(address => address with { Page = page });
 
     private Task OpenRowAsync(TableRowClickEventArgs<TItem> row)
     {
-        if (row.Item is not { } item)
+        if (!_rowsCurrent || row.Item is not { } item || _page is null || !_page.Items.Contains(item))
             return Task.CompletedTask;
         if (Href is not null)
         {
@@ -421,4 +467,46 @@
         cell.Order is null ? (cell.Number ? "num" : null) : (cell.Number ? "num sort-cell" : "sort-cell");
 
     private SortOrder? SortedBy(CellDefinition<TItem> cell) => cell.Order is not null && _sort?.Key == cell.Key ? _sort : null;
+
+    private sealed record Request(
+        string? Name,
+        Func<ListQuery<TItem>, CancellationToken, Task<ListPage<TItem>>>? Loader,
+        IReadOnlyCollection<TItem>? Items,
+        bool Selectable,
+        Func<TItem, object>? ItemKey,
+        ListQuery<TItem> Query,
+        IReadOnlyList<Expression<Func<TItem, string?>>> SearchBy,
+        IReadOnlyList<(FilterDefinition<TItem> Definition, string Raw)> Filters)
+    {
+        public bool Matches(Request other) =>
+            Name == other.Name && Loader == other.Loader && ReferenceEquals(Items, other.Items)
+            && Selectable == other.Selectable && ItemKey == other.ItemKey
+            && Query.Page == other.Query.Page && Query.Size == other.Query.Size
+            && Query.Search == other.Query.Search && Query.Sort == other.Query.Sort
+            && (Query.Order is null ? other.Query.Order is null
+                : other.Query.Order is not null && ExpressionShape.Same(Query.Order, other.Query.Order))
+            && SearchBy.Count == other.SearchBy.Count && SearchBy.Zip(other.SearchBy, ExpressionShape.Same).All(same => same)
+            && Filters.Count == other.Filters.Count && Filters.Zip(other.Filters, SameFilter).All(same => same);
+
+        public ListQuery<TItem> OnPage(int page) => new()
+        {
+            Page = page,
+            Size = Query.Size,
+            Search = Query.Search,
+            Sort = Query.Sort,
+            Order = Query.Order,
+            Filters = Query.Filters,
+            Conditions = Query.Conditions,
+        };
+
+        public Task<ListPage<TItem>> FetchAsync(ListQuery<TItem> query, CancellationToken token) =>
+            Loader is { } load ? load(query, token) : Task.FromResult(Items!.ToPage(query));
+
+        private static bool SameFilter(
+            (FilterDefinition<TItem> Definition, string Raw) left,
+            (FilterDefinition<TItem> Definition, string Raw) right) =>
+            left.Raw == right.Raw && left.Definition.Name == right.Definition.Name
+            && left.Definition.SameCondition(right.Definition, left.Raw);
+    }
+
 }
