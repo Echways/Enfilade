@@ -38,6 +38,10 @@ The adapter awaits the page query and filtered count in sequence and passes the 
 
 For synchronous `IQueryable` sources, `Filter(query)` applies conditions, `Slice(query)` applies order and pagination, and `ToPage(query)` also returns the count. The paging helpers return an empty slice when the offset exceeds the range accepted by `Skip`. The query also exposes the raw `Page`, `Size`, `Search`, `Sort` and `Filters` for custom stores.
 
+For stable ordering, pass a unique and provider-translatable key to `ToPage(query, row => row.Id)`. It supplies the order when no listing sort is active and breaks ties otherwise. Any active listing sort replaces the ordering supplied by the source. Without a unique key, a selected sort must itself define a total order. Paging also assumes the underlying rows stay stable between requests.
+
+Local search uses the current .NET culture. Build and execute the predicate in the same culture. For a database query, the provider lowercases the field while .NET lowercases the search term. SQLite’s built-in `lower()` handles ASCII, so Unicode matching can differ from .NET.
+
 Pass `Items` instead of `Load` to let the listing sort, filter and page an in-memory collection.
 
 | Parameter        | Description                                                                                  |

@@ -1,4 +1,4 @@
-<Listing TItem="Order" @ref="Listing" Load="Load" Items="Items" Sort="@Sort" Href="Href" OnOpen="OnOpen" Empty="Empty" Name="@Name">
+<Listing TItem="Order" @ref="Listing" Load="Load" Items="Items" Sort="@Sort" Href="Href" OnOpen="OnOpen" Empty="Empty" Name="@Name" PageSize="PageSize">
     <Columns>
         <Cell Title="Клиент" Value="order => order.Customer" Sort />
         <Cell Title="Сумма" Value="order => order.Total" Sort />
@@ -8,6 +8,9 @@
 
 @code {
     public Listing<Order> Listing { get; private set; } = default!;
+
+    [Parameter]
+    public int PageSize { get; set; } = 25;
 
     [Parameter]
     public Func<ListQuery<Order>, CancellationToken, Task<ListPage<Order>>>? Load { get; set; }

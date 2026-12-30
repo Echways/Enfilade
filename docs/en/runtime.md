@@ -9,14 +9,16 @@
 
 ## Freshness
 
-Blocks that load data reload at three moments:
+Blocks can reload in three situations.
 
-1. After an action through `Button`, `Act` or `Form`.
+1. After a successful or failed `Act` action, or after a successful `Form` save, when refresh is enabled. A declined or cancelled action requests no refresh.
 2. When the user presses the refresh stamp in `PageHead`.
 3. Every `AutoRefreshInterval`, for `Listing` with `Live`, for `AutoRefresh`, and for the counters in the navigation, only while the browser tab is visible.
 
-A reload keeps what is on screen and replaces it when the data arrives; a failed reload says so inside the block and leaves the rest of the page alone. See [Actions](actions.md) for `CurrentPage`.
+`CurrentPage` continues with independent handlers after a failed or cancelled refresh and warns about incomplete synchronization. The original action result is preserved. See [Actions](actions.md).
+
+`AutoRefreshInterval` must represent 1 through 4294967294 whole milliseconds. A temporary visibility check failure is logged and skips that tick. A disconnected JS runtime stops the loop. Disposal prevents a pending visibility check from starting a callback.
 
 ## Failures
 
-A load that fails in a listing, a badge that cannot count, and an action that throws are all contained where they happen. The first two never reach the rest of the page; the last one is shown to the user as described in [Error messages](errors.md).
+`Listing` keeps existing rows while a reload is pending and handles load errors locally. Badges handle their own count failures. `Act` reports action failures as described in [Error messages](errors.md). An arbitrary `AutoRefresh.OnTick` callback has its own error contract. An unhandled exception is dispatched to the component error boundary and stops that timer.

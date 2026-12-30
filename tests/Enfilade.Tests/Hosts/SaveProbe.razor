@@ -1,0 +1,23 @@
+@using Microsoft.AspNetCore.Components.Forms
+
+<Sheet>
+    <Form Model="Draft" TrySaveAsync="Save">
+        <InputText @bind-Value="Draft.Customer" />
+        <button type="button" class="swap" @onclick="Replace">Swap</button>
+    </Form>
+</Sheet>
+
+@code {
+    public OrderDraft Draft { get; private set; } = new();
+    public TaskCompletionSource<bool> Pending { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public object? Sent { get; private set; }
+    public int Calls { get; private set; }
+
+    private void Replace() => Draft = new();
+
+    private Task<bool> Save(object model)
+    {
+        Sent = model;
+        return ++Calls == 1 ? Pending.Task : Task.FromResult(true);
+    }
+}

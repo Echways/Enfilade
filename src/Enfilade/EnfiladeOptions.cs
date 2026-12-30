@@ -49,7 +49,7 @@ public sealed partial class EnfiladeOptions
 
     internal static bool HasAColorAccent(EnfiladeOptions options) => options.Accent is null || Color().IsMatch(options.Accent);
 
-    internal static bool RefreshesAtAll(EnfiladeOptions options) => options.AutoRefreshInterval > TimeSpan.Zero;
+    internal static bool RefreshesAtAll(EnfiladeOptions options) => AutoRefreshPolicy.Supported(options.AutoRefreshInterval);
 
     internal Assembly[] AdditionalAssemblies =>
         _additionalAssemblies ??= [.. Assemblies.Where(assembly => assembly != typeof(EnfiladeOptions).Assembly)];

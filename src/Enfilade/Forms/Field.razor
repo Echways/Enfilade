@@ -1,4 +1,5 @@
 @namespace Enfilade
+@implements IDisposable
 @typeparam TValue
 @using System.ComponentModel.DataAnnotations
 @using System.Linq.Expressions
@@ -38,9 +39,9 @@
         break;
     case FieldKind.Moment:
         <div class="pair">
-            <MudDatePicker Date="Wall?.Date" DateChanged="WallDayChanged" Label="@Title" HelperText="@HintText" Required="_required"
+            <MudDatePicker Date="_wallDay" DateChanged="WallDayChanged" Label="@Title" HelperText="@HintText" Required="_required"
                            Disabled="Disabled" DateFormat="yyyy-MM-dd" Editable="true" />
-            <MudTimePicker Time="Wall?.TimeOfDay" TimeChanged="WallTimeChanged" Label="@Words.Format(EnfiladeText.TimeOf, Title)" Required="_required"
+            <MudTimePicker Time="_wallTime" TimeChanged="WallTimeChanged" Label="@Words.Format(EnfiladeText.TimeOf, Title)" Required="_required"
                            Disabled="Disabled" TimeFormat="HH:mm" AmPm="false" Editable="true" />
         </div>
         <ValidationMessage For="For" />
@@ -93,6 +94,12 @@
 
     private DateTime? Day => Current is DateOnly day ? day.ToDateTime(TimeOnly.MinValue) : null;
 
+    private DateTime? _wallDay;
+    private TimeSpan? _wallTime;
+    private TValue _wallModel = default!;
+    private EditContext? _wallEdit;
+    private ValidationMessageStore? _wallErrors;
+
     private DateTime? Wall => Current switch
     {
         DateTimeOffset moment => Viewer.ToViewer(moment),
@@ -105,8 +112,16 @@
         _kind = FieldKinds.Of(typeof(TValue), Options is not null);
         _choices = Options ?? (_members ??= Members());
         var field = FieldIdentifier.Create(For);
-        if (field.Equals(_field))
+        if (field.Equals(_field) && ReferenceEquals(_wallEdit, Edit))
+        {
+            if (_kind == FieldKind.Moment && !EqualityComparer<TValue>.Default.Equals(_wallModel, Current))
+                SynchronizeWall();
             return;
+        }
+
+        _wallErrors?.Clear();
+        _wallErrors = null;
+        _wallEdit = Edit;
 
         _field = field;
         _member = ((MemberExpression)For.Body).Member;
@@ -121,6 +136,8 @@
         _required = _member.GetCustomAttribute<RequiredAttribute>() is not null;
         _label = FieldLabel.Of(_member);
         _hint = FieldLabel.HintOf(_member);
+        if (_kind == FieldKind.Moment)
+            SynchronizeWall();
     }
 
     private static IReadOnlyList<Option<TValue>> Members() => Plain.IsEnum
@@ -140,17 +157,54 @@
         ? SetAsync((TValue)(object)DateOnly.FromDateTime(chosen))
         : default(TValue) is null ? SetAsync(default!) : Task.CompletedTask;
 
-    private Task WallDayChanged(DateTime? day) => day is { } chosen
-        ? SetWallAsync(chosen.Date + (Wall?.TimeOfDay ?? TimeSpan.Zero))
-        : default(TValue) is null ? SetAsync(default!) : Task.CompletedTask;
-
-    private Task WallTimeChanged(TimeSpan? time) => Wall is { } wall && time is { } chosen
-        ? SetWallAsync(wall.Date + chosen)
-        : Task.CompletedTask;
-
-    private Task SetWallAsync(DateTime wall)
+    private void SynchronizeWall()
     {
-        var moment = Viewer.FromViewer(wall);
-        return SetAsync((TValue)(Plain == typeof(DateTimeOffset) ? moment : (object)moment.UtcDateTime));
+        var wall = Wall;
+        _wallDay = wall?.Date;
+        _wallTime = wall?.TimeOfDay;
+        _wallModel = Current;
+        _wallErrors?.Clear(_field);
+    }
+
+    private Task WallDayChanged(DateTime? day)
+    {
+        _wallDay = day?.Date;
+        return WriteWallAsync();
+    }
+
+    private Task WallTimeChanged(TimeSpan? time)
+    {
+        _wallTime = time;
+        return WriteWallAsync();
+    }
+
+    private Task WriteWallAsync()
+    {
+        _wallErrors?.Clear(_field);
+        if (_wallDay is { } day && _wallTime is { } time)
+        {
+            var moment = Viewer.FromViewer(day + time);
+            _wallModel = (TValue)(Plain == typeof(DateTimeOffset) ? moment : (object)moment.UtcDateTime);
+            Edit?.NotifyValidationStateChanged();
+            return SetAsync(_wallModel);
+        }
+
+        if (Edit is { } edit && (default(TValue) is not null || _wallDay is not null || _wallTime is not null))
+        {
+            _wallErrors ??= new ValidationMessageStore(edit);
+            _wallErrors.Add(_field, EnfiladeText.IncompleteMoment);
+        }
+        Edit?.NotifyValidationStateChanged();
+        if (default(TValue) is not null)
+            return Task.CompletedTask;
+
+        _wallModel = default!;
+        return SetAsync(_wallModel);
+    }
+
+    public void Dispose()
+    {
+        _wallErrors?.Clear(_field);
+        _wallEdit?.NotifyValidationStateChanged();
     }
 }

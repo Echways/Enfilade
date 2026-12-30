@@ -13,6 +13,8 @@ internal sealed record ListingAddress(string? Prefix, int Page, string? Search, 
 
     private static readonly string[] OwnKeys = [PageKey, SortKey, SearchKey];
 
+    internal static bool Reserved(string name) => OwnKeys.Contains(name, StringComparer.OrdinalIgnoreCase);
+
     public static ListingAddress Read(string uri, string? prefix)
     {
         var query = QueryHelpers.ParseQuery(new Uri(uri).Query)
@@ -23,7 +25,7 @@ internal sealed record ListingAddress(string? Prefix, int Page, string? Search, 
             && number > 0 ? number : 1;
         var filters = query
             .Where(pair => pair.Key.Length > start.Length && pair.Key.StartsWith(start, StringComparison.Ordinal))
-            .Where(pair => !OwnKeys.Contains(pair.Key[start.Length..]))
+            .Where(pair => !Reserved(pair.Key[start.Length..]))
             .ToDictionary(pair => pair.Key[start.Length..], pair => pair.Value, StringComparer.Ordinal);
         return new ListingAddress(
             prefix, page, query.GetValueOrDefault(KeyOf(prefix, SearchKey)), SortOrder.Parse(query.GetValueOrDefault(KeyOf(prefix, SortKey))), filters);

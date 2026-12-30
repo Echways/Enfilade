@@ -1,0 +1,33 @@
+<Wizard @bind-Current="Current" OnFinish="Finish" Done="OK">
+    @foreach (var id in Sequence)
+    {
+        <WizardStep @key="id" Order="@Sequence.IndexOf(id)" Title="@(id == 'A' ? FirstTitle : id.ToString())"
+                    Detail="@(id == 'A' ? Detail : null)" OnLeave="@Check(id)">
+            <p class="visible-step">@id</p>
+        </WizardStep>
+    }
+</Wizard>
+
+@code {
+    [Parameter] public string Sequence { get; set; } = "ABC";
+    [Parameter] public int Current { get; set; }
+    [Parameter] public string FirstTitle { get; set; } = "A";
+    [Parameter] public string? Detail { get; set; }
+    [Parameter] public Task Gate { get; set; } = Task.CompletedTask;
+
+    public string Checks { get; private set; } = "";
+    public int Finished { get; private set; }
+    public TaskCompletionSource<char> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private EventCallback Check(char id) =>
+        EventCallback.Factory.Create(new object(), (Func<Task>)(() => CheckAsync(id)));
+
+    private Task CheckAsync(char id)
+    {
+        Checks += id;
+        Started.TrySetResult(id);
+        return Gate;
+    }
+
+    private void Finish() => Finished++;
+}

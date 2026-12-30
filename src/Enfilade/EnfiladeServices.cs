@@ -18,7 +18,7 @@ public static class EnfiladeServices
         var options = services.AddOptions<EnfiladeOptions>()
             .BindConfiguration(ConfigurationSection)
             .Validate(EnfiladeOptions.SpeaksItsLanguage, "Enfilade: Language must be one of Languages")
-            .Validate(EnfiladeOptions.RefreshesAtAll, "Enfilade: AutoRefreshInterval must be positive")
+            .Validate(EnfiladeOptions.RefreshesAtAll, "Enfilade: AutoRefreshInterval is outside the supported timer range")
             .Validate(EnfiladeOptions.KnowsItsTimeZone, "Enfilade: TimeZone must be a known time zone id")
             .Validate(EnfiladeOptions.HasAColorAccent, "Enfilade: Accent must be a #RRGGBB color")
             .ValidateOnStart();

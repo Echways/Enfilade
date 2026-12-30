@@ -10,6 +10,9 @@ internal abstract record FilterDefinition<TItem>(string Name, string Title)
     public abstract Expression<Func<TItem, bool>>? ConditionFor(string raw);
 
     public abstract string? Shown(string raw);
+
+    public virtual bool SameCondition(FilterDefinition<TItem> other, string raw) =>
+        other.ConditionFor(raw) is { } condition && ExpressionShape.Same(ConditionFor(raw), condition);
 }
 
 internal sealed class ListingContext<TItem>(NavigationManager navigation, Func<string?> prefix, Func<bool> searches)
@@ -52,8 +55,10 @@ internal sealed class ListingContext<TItem>(NavigationManager navigation, Func<s
     {
         var current = Address;
         var next = change(current);
-        var query = next.ToQuery().ToDictionary(StringComparer.Ordinal);
-        foreach (var name in current.Filters.Keys.Where(name => !next.Filters.ContainsKey(name)))
+        var owned = Filters.Select(filter => filter.Name).ToHashSet(StringComparer.Ordinal);
+        var query = (next with { Filters = next.Filters.Where(pair => owned.Contains(pair.Key)).ToDictionary(StringComparer.Ordinal) })
+            .ToQuery().ToDictionary(StringComparer.Ordinal);
+        foreach (var name in owned.Where(name => !next.Filters.ContainsKey(name)))
             query[next.Key(name)] = null;
         return navigation.GetUriWithQueryParameters(query);
     }
@@ -71,7 +76,10 @@ internal sealed class ListingContext<TItem>(NavigationManager navigation, Func<s
 
     private static void Unique(IReadOnlyList<FilterDefinition<TItem>> filters, FilterDefinition<TItem> filter)
     {
-        if (filters.Any(existing => existing.Name == filter.Name))
+        if (ListingAddress.Reserved(filter.Name))
+            throw new InvalidOperationException($"Enfilade: the listing filter \"{filter.Name}\" uses a reserved name");
+
+        if (filters.Any(existing => string.Equals(existing.Name, filter.Name, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException($"Enfilade: two filters of one listing are named \"{filter.Name}\"; give one of them another Name");
     }
 }

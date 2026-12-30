@@ -4,6 +4,7 @@
 @inject IDialogService Dialogs
 @inject IKeyInterceptorService Keys
 
+<NavigationLock OnBeforeInternalNavigation="LeavingAsync" />
 <MudDialog Class="sheet" TitleClass="sheet-head" ContentClass="sheet-body" ActionsClass="sheet-foot">
     <TitleContent>
         <h2>@Dialog.Title</h2>
@@ -45,6 +46,10 @@
     private readonly SheetGuard _guard = new();
 
     private string? _escapeTarget;
+    private CancellationTokenSource? _discard;
+    private Task<bool>? _decision;
+    private int _waiters;
+    private bool _disposed;
 
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = default!;
@@ -66,15 +71,77 @@
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
+        _discard?.Cancel();
         if (_escapeTarget is not null)
             await Keys.UnsubscribeAsync(_escapeTarget);
     }
 
     private async Task CloseAsync()
     {
-        if (_guard.Dirty && !await Dialogs.ConfirmDiscardAsync())
+        if (_disposed || _guard.Busy || _guard.Closing)
             return;
 
-        Dialog.Cancel();
+        if (await CanLeaveAsync(CancellationToken.None) && !_disposed && !_guard.Busy && !_guard.Closing)
+        {
+            _guard.Closing = true;
+            Dialog.Cancel();
+        }
+    }
+
+    private async Task LeavingAsync(LocationChangingContext context)
+    {
+        if (!await CanLeaveAsync(context.CancellationToken) && !context.CancellationToken.IsCancellationRequested)
+            context.PreventNavigation();
+    }
+
+    private async Task<bool> CanLeaveAsync(CancellationToken cancellation)
+    {
+        if (_disposed || _guard.Busy || cancellation.IsCancellationRequested)
+            return false;
+        if (!_guard.Dirty)
+            return true;
+
+        if (_decision is null || _discard!.IsCancellationRequested)
+        {
+            var discard = new CancellationTokenSource();
+            _discard = discard;
+            _decision = ConfirmAsync(discard);
+        }
+
+        var decision = _decision;
+        var owner = _discard;
+        _waiters++;
+        try
+        {
+            return await decision.WaitAsync(cancellation) && !_disposed && !_guard.Busy;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        finally
+        {
+            if (--_waiters == 0 && ReferenceEquals(_discard, owner))
+                owner?.Cancel();
+        }
+    }
+
+    private async Task<bool> ConfirmAsync(CancellationTokenSource discard)
+    {
+        await Task.Yield();
+        try
+        {
+            return await Dialogs.ConfirmDiscardAsync(discard.Token);
+        }
+        finally
+        {
+            if (ReferenceEquals(_discard, discard))
+            {
+                _decision = null;
+                _discard = null;
+            }
+            discard.Dispose();
+        }
     }
 }

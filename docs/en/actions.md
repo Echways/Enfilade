@@ -18,10 +18,10 @@ await Act.RunAsync(() => Store.DeleteAsync(order), done: "Order deleted");
 ```
 
 - A `PanelException(message)` shows its message to the user as is, and so does any exception registered with [`ShowMessageOf`](errors.md). Any other exception shows a general message and is logged.
-- After a successful or a failed action, everything on the page that reports to `CurrentPage` reloads: a failure often means the data has changed under the user, such as a record deleted elsewhere. A declined confirmation and a cancelled action leave the page alone. Pass `Refresh="false"` (`refresh: false`) to skip it.
-- `RunAsync` returns an `ActResult`, so the caller can tell the cases apart.
+- After `Done` or `Failed`, `Act` requests one page refresh. A declined confirmation or a cancelled action requests none. Pass `Refresh="false"` (`refresh: false`) to skip the refresh.
+- `RunAsync` returns the action's `ActResult` even if a refresh handler fails or is cancelled. A warning indicates incomplete synchronization.
 
-| `ActResult` | What happened                                                    | Page reloaded |
+| `ActResult` | What happened                                                    | Refresh requested by default |
 | ----------- | ---------------------------------------------------------------- | ------------- |
 | `Done`      | The action ran to the end.                                       | Yes           |
 | `Declined`  | The user declined the `Confirm` question; nothing ran.           | No            |
@@ -47,7 +47,7 @@ if (result is ActResult.Done)
 | `OnClick`       | The action. The button is disabled and shows that it is busy until it ends. |
 | `Confirm`       | `Confirm(Question, Message, Yes, Danger)` asked before the action.     |
 | `Done`          | Message shown after success.                                             |
-| `Refresh`       | Reloads the page's blocks after success or failure. Default `true`.               |
+| `Refresh`       | Requests one page refresh after success or failure. Default `true`.       |
 | `Submit`        | Renders a submit button and leaves the work to the form.                 |
 | `Busy`, `Disabled` | Show the button as busy or disabled from outside.                   |
 
@@ -67,16 +67,18 @@ public async Task CancelAsync(Order order)
 }
 ```
 
-The user sees the sentence as is and the page stays untouched. Exceptions from libraries that know nothing about the panel can be shown the same way once they are registered; see [Error messages](errors.md).
+The user sees the sentence as is. `Act` returns `Failed` and requests a refresh by default because the underlying data may have changed. Registered exceptions are described in [Error messages](errors.md).
 
 ## The current page
 
 `CurrentPage` is the scoped service behind refreshing. It connects the things on a page that load data with the things that change it.
 
 - A custom block joins it with `using var source = CurrentPage.Track(ReloadAsync)` and calls `source.Report(count, at)` after each load.
-- `PageHead` shows what the first source reported: the total and the time of the last load.
-- `RefreshAsync()` reloads every source and then raises `Refreshed`.
-- `Changed` fires when a report arrives.
+- `PageHead` shows the total and load time of the first registered source that has reported.
+- `RefreshAsync()` visits sources in registration order and then invokes `Refreshed` handlers. Each source processes its refresh requests sequentially.
+- Disposing a source removes it from pending visits. Reports after disposal and late reports from completed refresh callbacks are ignored.
+- `Changed` fires for an accepted report and when a source leaves.
+- A failed or cancelled handler does not stop independent handlers. The page logs the problem and warns about incomplete synchronization. A refresh callback must not await another refresh of the same page.
 
 `Listing` is a source out of the box, and so are the badges in the navigation. A block of your own, such as a card with live numbers, does the same in a few lines:
 

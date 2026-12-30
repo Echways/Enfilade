@@ -1,4 +1,5 @@
 @namespace Enfilade
+@implements IDisposable
 
 <CascadingValue Value="this" IsFixed="true">
     <div class="wizard">
@@ -7,27 +8,39 @@
             @ChildContent
         </div>
         <div class="wizard-actions">
-            @if (Index > 0)
+            @if (CurrentStep is { } origin)
             {
-                <button type="button" class="link btn-quiet" @onclick="Back">@EnfiladeText.Back</button>
-            }
-            @if (Last)
-            {
-                <Button OnClick="FinishAsync" Done="@Done" Confirm="Confirm" Refresh="Refresh">@(Finish ?? EnfiladeText.Finish)</Button>
-            }
-            else
-            {
-                <Button OnClick="NextAsync" Refresh="false">@EnfiladeText.Next</Button>
+                var revision = _revision;
+                if (Index > 0)
+                {
+                    <button type="button" class="link btn-quiet" @onclick="() => BackAsync(origin, revision)">@EnfiladeText.Back</button>
+                }
+                if (Last)
+                {
+                    <Button OnClickResult="() => AdvanceAsync(origin, revision, true)" Done="@Done" Confirm="Confirm" Refresh="Refresh">@(Finish ?? EnfiladeText.Finish)</Button>
+                }
+                else
+                {
+                    <Button OnClickResult="() => AdvanceAsync(origin, revision, false)" Refresh="false">@EnfiladeText.Next</Button>
+                }
             }
         </div>
     </div>
 </CascadingValue>
 
 @code {
-    private readonly List<WizardStep> _steps = [];
+    private readonly List<WizardStep> _registered = [];
+    private List<WizardStep> _steps = [];
     private ElementReference _body;
     private bool _focusBody;
-    private bool _refused;
+    private WizardStep? _refused;
+    private WizardStep? _selected;
+    private int _observed;
+    private long _revision;
+    private bool _structureChanged;
+    private bool _advancing;
+    private bool _committing;
+    private bool _disposed;
 
     internal bool HasRendered { get; private set; }
 
@@ -39,6 +52,9 @@
 
     [Parameter]
     public EventCallback OnFinish { get; set; }
+
+    [Parameter]
+    public Func<Task<bool>>? TryFinishAsync { get; set; }
 
     [Parameter]
     public string? Finish { get; set; }
@@ -57,7 +73,30 @@
 
     internal bool IsCurrent(WizardStep step) => _steps.IndexOf(step) == Index;
 
-    private int Index => Math.Clamp(Current, 0, Math.Max(0, _steps.Count - 1));
+    private int Index
+    {
+        get
+        {
+            var retained = _selected is null ? -1 : _steps.IndexOf(_selected);
+            return retained >= 0 ? retained : Math.Clamp(Current, 0, Math.Max(0, _steps.Count - 1));
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_observed == Current)
+            return;
+
+        _observed = Current;
+        _selected = null;
+        Invalidate();
+    }
+
+    private void Invalidate()
+    {
+        _revision++;
+        _refused = null;
+    }
 
     private WizardStep? CurrentStep => _steps.Count == 0 ? null : _steps[Index];
 
@@ -67,20 +106,53 @@
 
     internal void Add(WizardStep step)
     {
-        _steps.Add(step);
-        StateHasChanged();
+        _registered.Add(step);
+        Changed(true);
     }
 
     internal void Remove(WizardStep step)
     {
-        _steps.Remove(step);
+        if (_registered.Remove(step))
+            Changed(true);
+    }
+
+    internal void Changed(bool structure)
+    {
+        if (_disposed)
+            return;
+
+        if (structure)
+        {
+            Invalidate();
+            _structureChanged = true;
+            _steps = _registered.OrderBy(step => step.Order).ToList();
+        }
         StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Invalidate();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         HasRendered = true;
-        if (_focusBody)
+        if (!_committing)
+        {
+            var index = Index;
+            var notify = _structureChanged && _selected is not null && Current != index;
+            _structureChanged = false;
+            _selected = CurrentStep;
+            if (notify)
+            {
+                _observed = Current = index;
+                await CommitAsync(() => CurrentChanged.InvokeAsync(index));
+            }
+        }
+
+        if (!_disposed && _focusBody)
         {
             _focusBody = false;
             await _body.FocusAsync();
@@ -91,42 +163,112 @@
     {
         > 0 => StepState.Pending,
         < 0 => StepState.Done,
-        _ => _refused ? StepState.Failed : StepState.Current,
+        _ => ReferenceEquals(_refused, _steps[index]) ? StepState.Failed : StepState.Current,
     };
 
-    private Task Back() => GoToAsync(Index - 1);
+    private bool Matches(WizardStep origin, long revision) =>
+        !_disposed && revision == _revision && ReferenceEquals(origin, CurrentStep);
 
-    private async Task NextAsync()
+    private static OperationCanceledException Superseded() =>
+        new(new System.Threading.CancellationToken(canceled: true));
+
+    private Task BackAsync(WizardStep origin, long revision) =>
+        !_committing && Matches(origin, revision) && Index > 0
+            ? GoToAsync(Index - 1)
+            : Task.CompletedTask;
+
+    private async Task<ActResult> AdvanceAsync(WizardStep origin, long revision, bool finish)
     {
-        await LeaveAsync();
-        await GoToAsync(Index + 1);
+        if (_advancing || _committing || !Matches(origin, revision) || finish != Last)
+            throw Superseded();
+
+        var index = Index;
+        _advancing = true;
+        try
+        {
+            await LeaveAsync(origin, revision);
+            if (!Matches(origin, revision))
+                throw Superseded();
+
+            if (finish)
+                await CommitAsync(FinishAsync);
+            else
+                await GoToAsync(index + 1);
+            return ActResult.Done;
+        }
+        finally
+        {
+            _advancing = false;
+        }
     }
 
     private async Task FinishAsync()
     {
-        await LeaveAsync();
-        await OnFinish.InvokeAsync();
+        if (TryFinishAsync is { } finish)
+        {
+            if (!await finish())
+                throw Superseded();
+        }
+        else
+        {
+            await OnFinish.InvokeAsync();
+        }
     }
 
-    private async Task LeaveAsync()
+    private async Task LeaveAsync(WizardStep origin, long revision)
     {
         try
         {
-            await _steps[Index].OnLeave.InvokeAsync();
+            if (origin.TryLeaveAsync is { } leave)
+            {
+                if (!await leave())
+                    throw Superseded();
+            }
+            else
+            {
+                await origin.OnLeave.InvokeAsync();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (PanelException) when (!Matches(origin, revision))
+        {
+            throw Superseded();
         }
         catch
         {
-            _refused = true;
-            StateHasChanged();
+            if (Matches(origin, revision))
+            {
+                _refused = origin;
+                StateHasChanged();
+            }
             throw;
         }
     }
 
-    private async Task GoToAsync(int index)
+    private Task GoToAsync(int index)
     {
-        _focusBody = Index != index;
-        _refused = false;
-        Current = index;
-        await CurrentChanged.InvokeAsync(index);
+        Invalidate();
+        _focusBody = true;
+        _selected = _steps[index];
+        _observed = Current = index;
+        return CommitAsync(() => CurrentChanged.InvokeAsync(index));
+    }
+
+    private async Task CommitAsync(Func<Task> callback)
+    {
+        _committing = true;
+        try
+        {
+            await callback();
+        }
+        finally
+        {
+            _committing = false;
+            if (!_disposed)
+                StateHasChanged();
+        }
     }
 }

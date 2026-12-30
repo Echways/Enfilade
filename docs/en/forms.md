@@ -44,7 +44,9 @@ var order = await Dialogs.ShowFormAsync<OrderSheet, OrderDraft>("New order");
 
 The [Catalogs](components.md#catalogs) example shows how to open a form and refresh the groups after saving.
 
-`Form` validates with data annotations, shows a busy submit button and submits once on Enter. On success it reports `Done`, reloads the page's blocks, and inside a sheet closes it with the model, which `ShowFormAsync` returns; a closed sheet returns `null`.
+`Form` validates with data annotations and accepts one submission at a time, including on Enter and while refreshing. A successful save establishes the submitted snapshot as the baseline. A successful save of the current form reports `Done` and refreshes the page when enabled. The sheet closes with the submitted model if the form has stayed current and has no later edits. Replacing the model invalidates the previous operation's result. Dismissing a sheet returns `null`.
+
+Use `TrySaveAsync` for an explicit result. It receives the submitted model and takes precedence over `OnSubmit`. Return `true` after saving or `false` to leave the form open without reporting success. Copy the values needed for persistence before the first await. A component's legacy `EventCallback` can swallow asynchronous cancellation, which the form cannot recover.
 
 The model is an ordinary class with data annotations:
 
@@ -63,11 +65,15 @@ public sealed class OrderDraft
 
 ## Errors and unsaved changes
 
-- `OnSubmit` throws `FieldException(field, message)` or `FieldException(errors)` for errors next to fields; they clear when the field changes.
+- Throw `FieldException(field, message)` or `FieldException(errors)` for field errors. Use dotted property paths such as `Address.City`. Empty or unresolved paths appear above the submit button. Each attempt clears the previous server errors before running client validation again.
 - A `PanelException` or a [registered](errors.md) exception shows its message above the button; any other exception shows a general message and is logged.
-- A changed form asks before its sheet closes (the close button or Escape) and before the page is left. A change is any difference from the model as it was given to the form or last saved, compared by its JSON snapshot, so rows added to or removed from a collection count, and a value changed back does not. Mark a property `[JsonIgnore]` to leave it out. Give the form a new model instance to start over.
+- A changed form asks before the sheet closes or the page is left. The default JSON snapshot includes public fields and serializable properties, ignores cycles and excludes `[JsonIgnore]` values. Collection edits count. Restoring the saved values clears the dirty state. A new model instance starts a new baseline.
 - `IsDirty` on a `@ref` tells whether the form has changes, for example before switching views inside a page, which is not navigation.
 - Any MudBlazor input with `For=` works inside `Form`, and `Form` works on a page too, for example in settings.
+
+For ignored editable properties, changing computed values or unsupported JSON types, supply a deterministic `SnapshotKey` covering the persisted values. Keep its meaning stable for the lifetime of the model. A failed snapshot is logged and keeps the form dirty, even after a successful write.
+
+By default the form also checks for external mutations on parameter updates. Supply `ChangeVersion` to skip this work when the version is unchanged. Increment it for external edits, including collection mutations. Field notifications and save boundaries still trigger comparison.
 
 ## Form parameters
 
@@ -75,6 +81,9 @@ public sealed class OrderDraft
 | ---------------- | --------------------------------------------------------------- |
 | `Model`        | The edited object.                                              |
 | `OnSubmit`     | Called with a valid model.                                      |
+| `TrySaveAsync` | Optional `Func<object, Task<bool>>` returning the save result. |
+| `SnapshotKey`  | Optional `Func<object, string>` producing a stable snapshot. |
+| `ChangeVersion` | Optional `long?` version of external edits. |
 | `Submit`       | Text of the submit button. Default "Save".                      |
 | `Done`         | Message after success. Default "Saved".                         |
 | `Refresh`      | Reloads the page's blocks after success. Default `true`.      |

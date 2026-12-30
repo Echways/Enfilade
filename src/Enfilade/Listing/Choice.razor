@@ -51,6 +51,10 @@
         public override Expression<Func<TItem, bool>>? ConditionFor(string raw) =>
             Chosen(raw) is { } option ? Conditions.Equal(By, option.Value) : null;
 
+        public override bool SameCondition(FilterDefinition<TItem> other, string raw) =>
+            other is ChoiceFilter choice && ExpressionShape.Same(By, choice.By)
+            && EqualityComparer<TValue>.Default.Equals(Chosen(raw)!.Value, choice.Chosen(raw)!.Value);
+
         public override string? Shown(string raw) => Chosen(raw)?.Title;
 
         private Option<TValue>? Chosen(string raw) => Options.FirstOrDefault(option => KeyOf(option.Value) == raw);

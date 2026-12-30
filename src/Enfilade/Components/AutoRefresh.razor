@@ -1,47 +1,98 @@
 @namespace Enfilade
 @implements IDisposable
+@implements IAsyncDisposable
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Logging
 @inject IOptions<EnfiladeOptions> Options
 @inject IJSRuntime Js
+@inject IServiceProvider Services
+@inject ILogger<AutoRefresh> Logger
 
 @code {
     private readonly CancellationTokenSource _stop = new();
+    private Task _loop = Task.CompletedTask;
+    private int _disposed;
 
     [Parameter, EditorRequired]
     public EventCallback OnTick { get; set; }
 
-    protected override void OnInitialized() => _ = RepeatAsync();
+    protected override void OnInitialized() => _loop = RepeatAsync(_stop.Token);
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            return;
+
         _stop.Cancel();
         _stop.Dispose();
     }
 
-    private async Task RepeatAsync()
+    public async ValueTask DisposeAsync()
     {
-        using var timer = new PeriodicTimer(Options.Value.AutoRefreshInterval);
+        Dispose();
+        await _loop;
+    }
+
+    private async Task RepeatAsync(CancellationToken stop)
+    {
         try
         {
-            while (await timer.WaitForNextTickAsync(_stop.Token))
-                await InvokeAsync(TickAsync);
+            var interval = Options.Value.AutoRefreshInterval;
+            var clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+            using var timer = new PeriodicTimer(interval, clock);
+            while (await timer.WaitForNextTickAsync(stop))
+            {
+                if (stop.IsCancellationRequested)
+                    return;
+                await InvokeAsync(() => TickAsync(stop));
+            }
         }
-        catch (Exception exception) when (exception is OperationCanceledException or JSDisconnectedException or ObjectDisposedException)
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
+        }
+        catch (Exception exception)
+        {
+            if (stop.IsCancellationRequested)
+            {
+                AutoRefreshPolicy.DispatchFailed(Logger, exception);
+                return;
+            }
+
+            try
+            {
+                await DispatchExceptionAsync(exception);
+            }
+            catch (Exception dispatch)
+            {
+                AutoRefreshPolicy.DispatchFailed(Logger, new AggregateException(exception, dispatch));
+            }
         }
     }
 
-    private async Task TickAsync()
+    private async Task TickAsync(CancellationToken stop)
     {
-        if (!await Js.InvokeAsync<bool>("enfilade.visible", _stop.Token))
+        if (stop.IsCancellationRequested)
             return;
 
+        bool visible;
         try
         {
-            await OnTick.InvokeAsync();
+            visible = await Js.InvokeAsync<bool>("enfilade.visible", stop);
         }
-        catch (Exception exception) when (!_stop.IsCancellationRequested)
+        catch (JSDisconnectedException exception)
         {
-            await DispatchExceptionAsync(exception);
+            AutoRefreshPolicy.VisibilityFailed(Logger, exception);
+            Dispose();
+            return;
         }
+        catch (Exception exception) when (exception is JSException or OperationCanceledException or TimeoutException)
+        {
+            if (!stop.IsCancellationRequested)
+                AutoRefreshPolicy.VisibilityFailed(Logger, exception);
+            return;
+        }
+
+        if (visible && !stop.IsCancellationRequested)
+            await OnTick.InvokeAsync();
     }
 }

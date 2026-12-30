@@ -117,6 +117,9 @@
   <data name="StepDone" xml:space="preserve">
     <value>Step done</value>
   </data>
+  <data name="PageRefreshIncomplete" xml:space="preserve">
+    <value>Some page data could not be refreshed.</value>
+  </data>
   <data name="StepFailed" xml:space="preserve">
     <value>Step failed</value>
   </data>
@@ -150,6 +153,9 @@
   <data name="Search" xml:space="preserve">
     <value>Search</value>
   </data>
+  <data name="ListingRangeUnavailable" xml:space="preserve">
+    <value>The requested range is unavailable.</value>
+  </data>
   <data name="NothingFound" xml:space="preserve">
     <value>Nothing found</value>
   </data>
@@ -179,6 +185,9 @@
   </data>
   <data name="Discard" xml:space="preserve">
     <value>Don't save</value>
+  </data>
+  <data name="IncompleteMoment" xml:space="preserve">
+    <value>Enter both the date and the time.</value>
   </data>
   <data name="TimeOf" xml:space="preserve">
     <value>{0}, time</value>

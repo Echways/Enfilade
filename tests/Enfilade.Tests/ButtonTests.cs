@@ -1,7 +1,30 @@
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Enfilade.Tests;
 
 public class ButtonTests : PanelContext
 {
+    [Fact]
+    public async Task Button_stays_busy_through_refresh_and_recovers_after_failure()
+    {
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var page = Services.GetRequiredService<CurrentPage>();
+        using var source = page.Track(async () =>
+        {
+            entered.SetResult();
+            await pending.Task;
+            throw new InvalidOperationException("refresh");
+        });
+        var button = Render<Button>(parameters => parameters.Add(button => button.OnClick, () => Task.CompletedTask));
+
+        button.Find("button").Click();
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Assert.True(button.Find("button").HasAttribute("disabled"));
+        pending.SetResult();
+        button.WaitForAssertion(() => Assert.False(button.Find("button").HasAttribute("disabled")));
+    }
+
     [Fact]
     public void Click_runs_the_action_once_even_when_pressed_twice()
     {
