@@ -12,19 +12,24 @@
 ## Установка
 
 ```shell
+dotnet new web -n PanelHost -f net10.0 --no-https
+cd PanelHost
 dotnet add package Enfilade
+mkdir Pages
 ```
 
 ## Хост
 
+Замените содержимое `Program.cs` кодом ниже. По умолчанию `RootNamespace` созданного проекта равен `PanelHost`. Если у проекта другое корневое пространство имён, замените `PanelHost` в импорте страниц. Импорты Razor не действуют в `Program.cs`.
+
 ```csharp
 using Enfilade;
+using PanelHost.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEnfilade(shell => shell.Brand = "Orders")
-    .AddSection<Home>("Home")
-    .AddSection<Orders>("Orders");
+    .AddSection<Home>("Home");
 
 var app = builder.Build();
 app.MapEnfilade();
@@ -57,12 +62,21 @@ app.Run();
 
 `PageHead` берёт заголовок из пункта навигации, поэтому страница и её пункт меню не разойдутся. Он же выставляет заголовок документа: `Home · Orders`.
 
+Запустите хост и откройте [первый раздел](http://127.0.0.1:5077/). На странице должны появиться `Welcome` и `Your first section`.
+
+```shell
+dotnet run -- --urls http://127.0.0.1:5077
+```
+
 ## Раздел с данными
 
-Второй раздел — таблица над хранилищем. Хранилище — обычный сервис, зарегистрируйте его рядом с панелью:
+Для этого необязательного примера понадобятся модель `Order` и зарегистрированный `ShopContext` с запросом `Orders`. Создайте `Pages/Orders.razor` с компонентом ниже и добавьте в проект `OrderStore`. В `Program.cs` перед `builder.Build()` замените предыдущую регистрацию `AddEnfilade` следующим блоком:
 
 ```csharp
 builder.Services.AddScoped<OrderStore>();
+builder.Services.AddEnfilade(shell => shell.Brand = "Orders")
+    .AddSection<Home>("Home")
+    .AddSection<Orders>("Orders");
 ```
 
 ```razor

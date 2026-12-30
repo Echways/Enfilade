@@ -12,19 +12,24 @@ This page takes an empty Blazor Server project to a working panel with one secti
 ## Installation
 
 ```shell
+dotnet new web -n PanelHost -f net10.0 --no-https
+cd PanelHost
 dotnet add package Enfilade
+mkdir Pages
 ```
 
 ## Host
 
+Replace `Program.cs` with the following code. `PanelHost` is the project's default `RootNamespace`. If yours differs, replace `PanelHost` in the pages import. Razor imports do not apply to `Program.cs`.
+
 ```csharp
 using Enfilade;
+using PanelHost.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEnfilade(shell => shell.Brand = "Orders")
-    .AddSection<Home>("Home")
-    .AddSection<Orders>("Orders");
+    .AddSection<Home>("Home");
 
 var app = builder.Build();
 app.MapEnfilade();
@@ -57,12 +62,21 @@ A section is a routable Razor component. Create `Pages/Home.razor`:
 
 `PageHead` takes the heading from the navigation entry, so the page and its menu item cannot drift apart. It also sets the document title to `Home · Orders`.
 
+Run the host and open [the first section](http://127.0.0.1:5077/). The page should show `Welcome` and `Your first section`.
+
+```shell
+dotnet run -- --urls http://127.0.0.1:5077
+```
+
 ## A section with data
 
-The second section is a listing over a store. The store is any service; here it is registered next to the panel:
+This optional example assumes an `Order` model and a registered `ShopContext` with an `Orders` query. Create `Pages/Orders.razor` using the component below and add `OrderStore` to your project. Replace the previous `AddEnfilade` registration in `Program.cs` with the following block before `builder.Build()`:
 
 ```csharp
 builder.Services.AddScoped<OrderStore>();
+builder.Services.AddEnfilade(shell => shell.Brand = "Orders")
+    .AddSection<Home>("Home")
+    .AddSection<Orders>("Orders");
 ```
 
 ```razor

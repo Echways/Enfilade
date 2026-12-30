@@ -1,0 +1,53 @@
+@page "/ef-probe"
+@namespace Enfilade.Account.Demo
+@using Enfilade
+@using Enfilade.EntityFrameworkCore
+@using Microsoft.EntityFrameworkCore
+
+@if (live)
+{
+    <span id="ef-live">Interactive</span>
+}
+<Listing TItem="Row" Load="LoadRows">
+    <Columns>
+        <Cell Title="Name" Value="row => row.Name" />
+    </Columns>
+</Listing>
+
+@code {
+    private bool live;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            live = true;
+            StateHasChanged();
+        }
+    }
+
+    public sealed class Row
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+    }
+
+    private sealed class Store : DbContext
+    {
+        public DbSet<Row> Rows => Set<Row>();
+        protected override void OnConfiguring(DbContextOptionsBuilder options) =>
+            options.UseSqlite("Data Source=:memory:");
+    }
+
+    private static async Task<ListPage<Row>> LoadRows(ListQuery<Row> query, CancellationToken token)
+    {
+        await using var db = new Store();
+        await db.Database.OpenConnectionAsync(token);
+        await db.Database.EnsureCreatedAsync(token);
+        db.Rows.Add(new Row { Name = "EF-from-sqlite" });
+        await db.SaveChangesAsync(token);
+        db.ChangeTracker.Clear();
+
+        return await db.Rows.AsNoTracking().ToPageAsync(query, row => row.Id, token);
+    }
+}
