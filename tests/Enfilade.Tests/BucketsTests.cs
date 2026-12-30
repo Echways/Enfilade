@@ -2,6 +2,63 @@ namespace Enfilade.Tests;
 
 public class BucketsTests
 {
+    [Theory]
+    [InlineData(Period.Hour)]
+    [InlineData(Period.Day)]
+    [InlineData(Period.Week)]
+    [InlineData(Period.Month)]
+    public void Budget_includes_both_ends_and_readings_outside_the_bounds(Period step)
+    {
+        var start = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        DateTimeOffset At(int index) => step switch
+        {
+            Period.Hour => start.AddHours(index),
+            Period.Week => start.AddDays(7 * index),
+            Period.Month => start.AddMonths(index),
+            _ => start.AddDays(index),
+        };
+
+        var last = At(Buckets.MaxBuckets - 1);
+        var trend = new Trend("A", [new Reading(last, 2), new Reading(start, 3), new Reading(start, 4)]);
+        var result = Buckets.Of([trend], step, At(2), At(1), TimeZoneInfo.Utc);
+
+        Assert.Equal(Buckets.MaxBuckets, result.Count);
+        Assert.Equal(start.DateTime, result[0].Start);
+        Assert.Equal(last.DateTime, result[^1].Start);
+        Assert.Equal(7.0, result[0].Sums[0]);
+        Assert.Equal(2.0, result[^1].Sums[0]);
+        Assert.All(result.Skip(1).SkipLast(1), bucket => Assert.Equal(0.0, bucket.Sums[0]));
+        var outside = new Trend("B", [new Reading(At(Buckets.MaxBuckets), 1)]);
+        Assert.Throws<BucketLimitException>(() => Buckets.Of(
+            [trend, outside], step, At(1), At(2), TimeZoneInfo.Utc));
+    }
+
+    [Fact]
+    public void Adding_only_a_series_can_exceed_the_budget()
+    {
+        var from = DateTimeOffset.UnixEpoch;
+        var to = from.AddDays(Buckets.MaxBuckets - 1);
+        var trends = Enumerable.Range(0, Buckets.MaxUnits / Buckets.MaxBuckets - 1)
+            .Select(index => new Trend(index.ToString(), [])).ToArray();
+
+        var result = Buckets.Of(trends, Period.Day, from, to, TimeZoneInfo.Utc);
+        Assert.Equal(Buckets.MaxBuckets, result.Count);
+        Assert.Equal(trends.Length, result[0].Sums.Count);
+        Assert.Throws<BucketLimitException>(() => Buckets.Of(
+            [.. trends, new Trend("extra", [])], Period.Day, from, to, TimeZoneInfo.Utc));
+    }
+
+    [Fact]
+    public void Local_hour_boundaries_count_the_spring_gap_even_without_trends()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var from = new DateTimeOffset(2026, 3, 29, 0, 40, 0, TimeSpan.Zero);
+        var to = from.AddHours(Buckets.MaxBuckets - 1);
+
+        Assert.Throws<BucketLimitException>(() => Buckets.Of(
+            [], Period.Hour, from, to, zone));
+    }
+
     [Fact]
     public void Day_buckets_follow_the_viewer_zone()
     {

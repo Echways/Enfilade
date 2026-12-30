@@ -27,8 +27,11 @@ public sealed class ViewerTime(IOptions<EnfiladeOptions> options)
         if (Zone.IsInvalidTime(local))
             local += DaylightDelta(Zone, local);
 
-        var offset = Zone.IsAmbiguousTime(local) ? Zone.BaseUtcOffset : Zone.GetUtcOffset(local);
-        return new DateTimeOffset(local - offset, TimeSpan.Zero);
+        var utc = TimeZoneInfo.ConvertTimeToUtc(local, Zone);
+        if ((utc == DateTime.MinValue || utc == DateTime.MaxValue) &&
+            utc.Ticks + Zone.GetUtcOffset(utc).Ticks != local.Ticks)
+            throw new ArgumentOutOfRangeException(nameof(wallClock));
+        return new DateTimeOffset(utc, TimeSpan.Zero);
     }
 
     internal void Settle(string? id)
