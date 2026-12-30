@@ -234,6 +234,12 @@
   <data name="RowActions" xml:space="preserve">
     <value>Row actions</value>
   </data>
+  <data name="ComponentVersions" xml:space="preserve">
+    <value>Component versions</value>
+  </data>
+  <data name="Panel" xml:space="preserve">
+    <value>Panel</value>
+  </data>
   <data name="Version" xml:space="preserve">
     <value>Version {0}</value>
   </data>

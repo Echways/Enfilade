@@ -1912,6 +1912,24 @@ body:has(.mud-overlay-dialog) .mud-popover:has(.mud-menu-list) {
     padding: 14px 28px 0;
 }
 
+.component-versions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    gap: 12px 20px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.component-versions dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.component-versions ~ p[role="status"] {
+    margin-top: 16px;
+}
+
 .confirm-body p {
     margin: 0;
     color: var(--mist);

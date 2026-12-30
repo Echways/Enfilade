@@ -36,6 +36,13 @@ public sealed class EnfiladeBuilder(IServiceCollection services)
     public EnfiladeBuilder AddAccountLink(Func<string> title, string href) =>
         Configure(options => options.AccountLinks.Add(new AccountLink(title, href)));
 
+    public EnfiladeBuilder AddComponentVersion(string name, string version)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(version);
+        return Configure(options => options.ComponentVersions.Add((name, version)));
+    }
+
     public EnfiladeBuilder AddPages(Assembly assembly) => Configure(options => options.Assemblies.Add(assembly));
 
     public EnfiladeBuilder AddStylesheet(string path) => Configure(options => options.Stylesheets.Add(path));

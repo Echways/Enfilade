@@ -43,6 +43,8 @@ public sealed partial class EnfiladeOptions
 
     public ISet<Assembly> Assemblies { get; } = new HashSet<Assembly>();
 
+    internal List<(string Name, string Version)> ComponentVersions { get; } = [];
+
     internal static void NormalizeLanguages(EnfiladeOptions options)
     {
         options.Language = Canonical(options.Language, nameof(Language));
