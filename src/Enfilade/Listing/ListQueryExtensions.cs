@@ -39,20 +39,12 @@ public static class ListQueryExtensions
         return ordered.Skip((int)offset).Take(size);
     }
 
-    /// <summary>
-    /// Loads a filtered page and its total. Stable pagination requires a unique
-    /// effective order. A listing order replaces any previous source ordering.
-    /// </summary>
     public static ListPage<TItem> ToPage<TItem>(this IQueryable<TItem> source, ListQuery<TItem> query)
     {
         var filtered = source.Filter(query);
         return new ListPage<TItem>([.. filtered.Slice(query)], filtered.LongCount());
     }
 
-    /// <summary>
-    /// Loads a filtered page and its total. The unique key breaks ties in the listing sort
-    /// and supplies the entire order when the listing has no sort.
-    /// </summary>
     public static ListPage<TItem> ToPage<TItem, TKey>(this IQueryable<TItem> source, ListQuery<TItem> query,
         Expression<Func<TItem, TKey>> uniqueKey)
     {

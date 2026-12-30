@@ -86,7 +86,6 @@
             return;
         if (_view.Length != 0 && !_rebuilt && !Aligned())
         {
-            // MudTabs retains registered panel order until a fresh render of the group.
             _rebuilt = true;
             _generation++;
             StateHasChanged();

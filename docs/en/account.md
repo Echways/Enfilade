@@ -76,6 +76,8 @@ Use `BillingDestination.TryResolve` in the action handler. Pass the application'
 
 Relative references are app-base-relative. They may include a query or fragment if the reference is well formed and resolves within the application. Root-relative paths, dot segments, encoded separators and repeatedly encoded path segments are rejected. The base must be an absolute HTTP or HTTPS URI with a trailing slash and without credentials, query or fragment. Trusted absolute destinations must use HTTPS and match the configured host and effective port. An omitted HTTPS port is equivalent to 443. Each configured trusted origin must have a root path and no credentials, query or fragment.
 
+Pass a non-null collection of trusted origins even for relative destinations. Use an empty collection to permit only relative links. The scheme and IDN host are compared case-insensitively. Absolute destinations must omit credentials.
+
 ```csharp
 var destination = await account.OpenBillingAsync(user, purpose, token);
 if (!BillingDestination.TryResolve(destination, new Uri(navigation.BaseUri),

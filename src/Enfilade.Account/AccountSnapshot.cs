@@ -4,7 +4,6 @@ public sealed record AccountSnapshot(AccountProfile Profile)
 {
     public AccountSubscription? Subscription { get; init; }
 
-    /// <summary>A masked display label, for example “Visa •••• 4242”.</summary>
     public string? PaymentMethod { get; init; }
 
     public IReadOnlyList<AccountInvoice> Invoices { get; init; } = [];

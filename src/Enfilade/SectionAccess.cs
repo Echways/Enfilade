@@ -26,7 +26,6 @@ internal static class SectionAccess
             policy = policy is null ? requirements : AuthorizationPolicy.Combine(policy, requirements);
         }
 
-        // A circuit principal cannot authenticate using the HTTP schemes selected by a policy.
         return policy is null || (policy.AuthenticationSchemes.Count == 0 && (await authorization.AuthorizeAsync(user, policy)).Succeeded);
     }
 
