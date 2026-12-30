@@ -26,7 +26,14 @@
 </EditForm>
 @if (_dirty)
 {
-    <NavigationLock OnBeforeInternalNavigation="LeavingAsync" ConfirmExternalNavigation="true" />
+    if (Guard is null)
+    {
+        <NavigationLock OnBeforeInternalNavigation="LeavingAsync" ConfirmExternalNavigation="true" />
+    }
+    else
+    {
+        <NavigationLock ConfirmExternalNavigation="true" />
+    }
 }
 
 @code {
@@ -84,6 +91,8 @@
     public RenderFragment? Actions { get; set; }
 
     public bool IsDirty => _dirty;
+
+    internal bool IsBusy => _busy;
 
     protected override void OnInitialized() => Guard?.Watch(this);
 
@@ -155,7 +164,7 @@
 
     private async Task SubmitAsync(EditContext edit)
     {
-        if (_busy || !Owns(edit))
+        if (_busy || !Owns(edit) || Guard?.Closing == true)
             return;
 
         _busy = true;
@@ -192,7 +201,8 @@
                 Inspect();
             }
 
-            if (!_dirty && revision == _revision && ReferenceEquals(dialog, Dialog))
+            if (!_dirty && revision == _revision && ReferenceEquals(dialog, Dialog)
+                && (Guard?.PermitSaveClose(this) ?? true))
                 dialog?.Close(DialogResult.Ok(model));
         }
         finally
@@ -265,7 +275,13 @@
 
     private async Task LeavingAsync(LocationChangingContext leaving)
     {
-        if (!await Dialogs.ConfirmDiscardAsync())
-            leaving.PreventNavigation();
+        try
+        {
+            if (!await Dialogs.ConfirmDiscardAsync(leaving.CancellationToken))
+                leaving.PreventNavigation();
+        }
+        catch (OperationCanceledException) when (leaving.CancellationToken.IsCancellationRequested)
+        {
+        }
     }
 }

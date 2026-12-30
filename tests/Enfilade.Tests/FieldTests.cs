@@ -66,6 +66,34 @@ public class FieldTests : PanelContext
         Assert.Equal(TimeSpan.Zero, _profile.PaidAt.Offset);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Moment_combines_parts_in_either_order_and_clears_the_previous_value(bool timeFirst)
+    {
+        var model = new NullableMoment();
+        var form = Render<Form>(parameters => parameters.Add(form => form.Model, model)
+            .Add<Field<DateTimeOffset?>>(form => form.ChildContent, field => field.Add(value => value.For, () => model.Value)));
+        var day = form.FindComponent<MudDatePicker>();
+        var time = form.FindComponent<MudTimePicker>();
+        Task SetDay() => form.InvokeAsync(() => day.Instance.DateChanged.InvokeAsync(new DateTime(2026, 7, 1)));
+        Task SetTime() => form.InvokeAsync(() => time.Instance.TimeChanged.InvokeAsync(TimeSpan.FromHours(13)));
+
+        await (timeFirst ? SetTime() : SetDay());
+        Assert.Null(model.Value);
+        await (timeFirst ? SetDay() : SetTime());
+        Assert.Equal(new DateTimeOffset(2026, 7, 1, 11, 0, 0, TimeSpan.Zero), model.Value);
+        await form.InvokeAsync(() => time.Instance.TimeChanged.InvokeAsync((TimeSpan?)null));
+        Assert.Null(model.Value);
+        await SetTime();
+        Assert.Equal(new DateTimeOffset(2026, 7, 1, 11, 0, 0, TimeSpan.Zero), model.Value);
+    }
+
+    private sealed class NullableMoment
+    {
+        public DateTimeOffset? Value { get; set; }
+    }
+
     [Fact]
     public async Task Date_only_keeps_the_day()
     {

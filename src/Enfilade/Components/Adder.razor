@@ -2,13 +2,15 @@
 @inject Act Act
 
 <div class="adder">
-    <MudTextField T="string" @bind-Value="_text" Immediate="true" Placeholder="@Placeholder" aria-label="@Placeholder" Disabled="Disabled"
+    <MudTextField T="string" Value="_text" ValueChanged="TextChanged" Immediate="true" Placeholder="@Placeholder" aria-label="@Placeholder" Disabled="Disabled"
                   OnKeyDown="KeyAsync" />
-    <Button OnClick="AddAsync" Done="@Done" Refresh="Refresh" Disabled="@(Disabled || string.IsNullOrWhiteSpace(_text))">@ChildContent</Button>
+    <Button OnClickResult="RunAddAsync" Refresh="false" Busy="_adding" Disabled="@(Disabled || string.IsNullOrWhiteSpace(_text))">@ChildContent</Button>
 </div>
 
 @code {
     private string? _text;
+    private long _revision;
+    private bool _adding;
 
     [Parameter, EditorRequired]
     public string Placeholder { get; set; } = "";
@@ -28,19 +30,35 @@
     [Parameter, EditorRequired]
     public RenderFragment ChildContent { get; set; } = default!;
 
-    private async Task AddAsync()
+    private void TextChanged(string? text)
+    {
+        _text = text;
+        _revision++;
+    }
+
+    private async Task<ActResult> RunAddAsync()
     {
         var value = _text?.Trim();
-        if (string.IsNullOrEmpty(value))
-            return;
+        if (Disabled || _adding || string.IsNullOrEmpty(value))
+            return ActResult.Declined;
 
-        await OnAdd.InvokeAsync(value);
-        _text = null;
+        _adding = true;
+        var revision = _revision;
+        try
+        {
+            return await Act.RunAsync(async () =>
+            {
+                await OnAdd.InvokeAsync(value);
+                if (revision == _revision)
+                    TextChanged(null);
+            }, Done, null, Refresh);
+        }
+        finally
+        {
+            _adding = false;
+        }
     }
 
-    private async Task KeyAsync(KeyboardEventArgs args)
-    {
-        if (args.Key == "Enter" && !Disabled && !string.IsNullOrWhiteSpace(_text))
-            await Act.RunAsync(AddAsync, Done, null, Refresh);
-    }
+    private Task KeyAsync(KeyboardEventArgs args) =>
+        args.Key == "Enter" ? RunAddAsync() : Task.CompletedTask;
 }
