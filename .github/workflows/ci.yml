@@ -65,7 +65,8 @@ jobs:
 
   pack:
     name: Pack
-    runs-on: ubuntu-26.04
+    # Playwright 1.56 needs a supported Chromium headless shell.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out
