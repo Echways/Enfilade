@@ -15,9 +15,39 @@
                   ChartOptions="_options" Width="100%" Height="@($"{Height}px")" />
     }
 </div>
+@if (_points.Count > 0 && Trends.Count > 0)
+{
+    <details class="chart-data">
+        <summary>@(Russian ? "Данные графика" : "Chart data") · @Viewer.Zone.Id</summary>
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">@PeriodTitle</th>
+                    @foreach (var trend in Trends)
+                    {
+                        <th scope="col">@trend.Name</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var point in _points)
+                {
+                    <tr>
+                        <th scope="row">@(point.Start.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))</th>
+                        @foreach (var sum in point.Sums)
+                        {
+                            <td>@(sum.ToString("R", CultureInfo.CurrentCulture))</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </details>
+}
 
 @code {
     private const int MostLabels = 10;
+    private IReadOnlyList<Bucket> _points = [];
     private bool _overBudget;
     private static bool Russian => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
 
@@ -54,9 +84,11 @@
         try
         {
             buckets = Buckets.Of(Trends, Step, From, To, Viewer.Zone);
+            _points = buckets;
         }
         catch (BucketLimitException)
         {
+            _points = [];
             _overBudget = true;
             _labels = [];
             _series = [];
@@ -82,14 +114,25 @@
 
     private static string[] Thinned(string[] labels)
     {
-        var every = (int)Math.Ceiling(labels.Length / (double)MostLabels);
+        var limit = labels.Any(label => label.Length > 12) ? 4 : MostLabels;
+        var every = (int)Math.Ceiling(labels.Length / (double)limit);
         return [.. labels.Select((label, index) => index % every == 0 ? label : "")];
     }
 
+    private string PeriodTitle => Step switch
+    {
+        Period.Hour => Russian ? "Начало часа" : "Hour starting",
+        Period.Week => Russian ? "Начало недели" : "Week starting",
+        Period.Month => Russian ? "Начало месяца" : "Month starting",
+        _ => Russian ? "Начало дня" : "Day starting",
+    };
+
     private string LabelFormat => Step switch
     {
+        Period.Hour when _points.Count > 1 && _points[0].Start.Date != _points[^1].Start.Date => "d MMM yyyy HH:mm",
         Period.Hour => "HH:mm",
         Period.Month => "MMM yyyy",
+        _ when _points.Count > 1 && _points[0].Start.Year != _points[^1].Start.Year => "d MMM yyyy",
         _ => "d MMM",
     };
 }
