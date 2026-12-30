@@ -3167,6 +3167,36 @@ a.crumb:hover {
     min-width: 0;
 }
 
+.chart-data {
+    margin-block: 12px 20px;
+    max-height: 22rem;
+    overflow: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.chart-data summary {
+    cursor: pointer;
+    color: var(--mist);
+    padding-block: 6px;
+}
+
+.chart-data table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: end;
+    white-space: nowrap;
+}
+
+.chart-data :is(th, td) {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--rule);
+}
+
+.chart-data th:first-child {
+    text-align: start;
+    font-weight: 500;
+}
+
 .chart .mud-chart {
     color: var(--mist);
 }

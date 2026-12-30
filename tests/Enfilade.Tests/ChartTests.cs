@@ -6,6 +6,24 @@ namespace Enfilade.Tests;
 public class ChartTests : PanelContext
 {
     [Fact]
+    public void RendersAllHourlyReadingsInAccessibleDetailsTable()
+    {
+        var at = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var firstValue = 1.25;
+        var cut = Render<Chart>(p => p
+            .Add(c => c.Trends, [new Trend("A", [new Reading(at, firstValue), new Reading(at.AddHours(24), 2.5)])])
+            .Add(c => c.Step, Period.Hour));
+
+        var rows = cut.FindAll("details table tbody tr");
+
+        Assert.Equal(25, rows.Count);
+        Assert.Equal(at.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), rows[0].QuerySelector("th")!.TextContent);
+        Assert.Equal(at.AddHours(24).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), rows[^1].QuerySelector("th")!.TextContent);
+        Assert.NotEqual(rows[0].QuerySelector("th")!.TextContent, rows[^1].QuerySelector("th")!.TextContent);
+        Assert.Equal(firstValue.ToString("R", CultureInfo.CurrentCulture), rows[0].QuerySelector("td")!.TextContent);
+    }
+
+    [Fact]
     public void Month_labels_use_one_calendar_when_the_first_start_is_out_of_range()
     {
         var saved = CultureInfo.CurrentCulture;

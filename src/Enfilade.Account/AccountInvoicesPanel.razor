@@ -51,7 +51,7 @@
                     <Tag Tone="@status.Tone">@status.Text</Tag>
                     @if (AccountDisplay.Link(invoice.DocumentUrl, Navigation.BaseUri) is { } document)
                     {
-                        <a class="link ef-account-invoice-document" href="@document" target="_blank" rel="noopener noreferrer" aria-label="@($"{AccountText.ViewInvoice} {invoice.Number}")">@AccountText.ViewInvoice</a>
+                        <a @key="document" class="link ef-account-invoice-document" href="@document" target="_blank" rel="noopener noreferrer" aria-label="@($"{AccountText.ViewInvoice} {invoice.Number}")">@AccountText.ViewInvoice</a>
                     }
                 </li>
             }
