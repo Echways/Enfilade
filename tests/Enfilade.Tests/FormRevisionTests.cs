@@ -98,15 +98,17 @@ public class FormRevisionTests : PanelContext
         var edit = form.FindComponent<EditForm>().Instance.EditContext!;
         draft.Customer = "B";
         await form.InvokeAsync(() => edit.NotifyFieldChanged(edit.Field(nameof(OrderDraft.Customer))));
-        form.Find("form").Submit();
+        var firstSubmit = form.Find("form").SubmitAsync(EventArgs.Empty);
+        form.WaitForAssertion(() => Assert.Equal(1, calls));
         if (cancel)
             pending.SetCanceled();
         else
             pending.SetResult(false);
+        await firstSubmit;
         form.WaitForAssertion(() => Assert.False(form.Find("button[type=submit]").HasAttribute("disabled")));
         Assert.True(form.Instance.IsDirty);
         Assert.Empty(Snackbar.ShownSnackbars);
-        form.Find("form").Submit();
+        await form.Find("form").SubmitAsync(EventArgs.Empty);
         Assert.Equal(2, calls);
         Assert.False(form.Instance.IsDirty);
     }
