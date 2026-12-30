@@ -49,6 +49,18 @@ builder.Services.AddEnfilade(shell => shell.Appearance = Appearance.System);
 
 Поскольку параметры читаются из конфигурации, переопределения по окружениям работают как обычно: например, другой `Brand` в `appsettings.Staging.json`, чтобы тестовую панель не приняли за боевую.
 
+## Версии компонентов
+
+```csharp
+builder.Services.AddEnfilade()
+    .AddComponentVersion("Orders", "1.2.0")
+    .AddComponentVersion("Payments", "2.1.0");
+```
+
+Нажмите на версию под названием панели. В первой строке появится версия панели, ниже — версии расширений в порядке регистрации. Каждое расширение может вызвать `AddComponentVersion` у общего `EnfiladeBuilder`.
+
+Список доступен и при `CheckForUpdates = false`. Обновления проверяются только для панели. Чтобы скрыть версию и её диалог, задайте `ShowVersion = false`.
+
 ## Проверка обновлений
 
 Нажатие на версию Enfilade проверяет наличие стабильного релиза на GitHub. Если

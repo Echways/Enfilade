@@ -49,10 +49,22 @@ The options are checked when the application starts, so a typo does not wait for
 
 Because options bind from configuration, per-environment overrides work as usual, for example a different `Brand` in `appsettings.Staging.json` so a staging panel is never mistaken for production.
 
+## Component versions
+
+```csharp
+builder.Services.AddEnfilade()
+    .AddComponentVersion("Orders", "1.2.0")
+    .AddComponentVersion("Payments", "2.1.0");
+```
+
+Click the version under the brand to see the panel version followed by extensions in registration order. Each extension can call `AddComponentVersion` on the shared `EnfiladeBuilder`.
+
+The list remains available with `CheckForUpdates = false`. Update checks apply only to the panel. Set `ShowVersion = false` to hide the version label and its dialog.
+
 ## Version checks
 
 Clicking the default version checks GitHub for a stable Enfilade release. If you set
-`Version`, the label becomes clickable when you register an update source for your app.
+`Version`, register an update source to check for updates to your app.
 
 ```csharp
 builder.Services.AddScoped<IVersionUpdates, MyVersionUpdates>();
