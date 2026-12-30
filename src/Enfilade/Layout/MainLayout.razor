@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject NavigationManager Navigation
 @inject IJSRuntime Js
 @inject IOptions<EnfiladeOptions> Options
@@ -21,14 +22,29 @@
         <Navigation />
         <AuthorizeView Context="auth">
             <Authorized>
-                @Account(auth.User.Identity?.Name)
+                @Account(auth.User.Identities.Any(identity => identity.IsAuthenticated), auth.User.Identity?.Name)
             </Authorized>
             <NotAuthorized>
-                @Account(null)
+                @Account(false, null)
             </NotAuthorized>
         </AuthorizeView>
     </header>
     <main class="main">
+        @if (_themeFailed || Viewer.UsingFallback)
+        {
+            <div role="status">
+                @if (_themeFailed)
+                {
+                    <p>@EnfiladeText.ThemeUnavailable</p>
+                }
+                @if (Viewer.UsingFallback)
+                {
+                    <p>@EnfiladeText.ZoneUnavailable</p>
+                }
+                <p>@EnfiladeText.RetryReload</p>
+                <button type="button" class="link" @onclick="Reload">@EnfiladeText.Reload</button>
+            </div>
+        }
         @if (Viewer.Known)
         {
             <ErrorBoundary @ref="_failure">
@@ -57,6 +73,8 @@
     private MudTheme _theme = default!;
     private bool _dark = true;
     private System.Globalization.CultureInfo? _language;
+    private bool _themeFailed;
+    private bool _disposed;
 
     protected override void OnInitialized()
     {
@@ -67,55 +85,78 @@
 
     protected override void OnParametersSet() => _failure?.Recover();
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender ? Task.WhenAll(InitializeTimeAsync(), InitializeThemeAsync()) : Task.CompletedTask;
+
+    private async Task InitializeTimeAsync()
     {
-        if (!firstRender)
+        if (Viewer.Known)
             return;
 
-        if (Options.Value.Appearance == Appearance.System && _themes is not null)
-        {
-            _dark = await _themes.GetSystemDarkModeAsync();
-            await _themes.WatchSystemDarkModeAsync(DarkModeChangedAsync);
-            StateHasChanged();
-        }
-
-        if (!Viewer.Known)
-        {
-            Viewer.Settle(await BrowserZoneAsync());
-            StateHasChanged();
-        }
-    }
-
-    private Task DarkModeChangedAsync(bool dark)
-    {
-        _dark = dark;
-        return InvokeAsync(StateHasChanged);
-    }
-
-    private async Task<string?> BrowserZoneAsync()
-    {
+        string? id;
         try
         {
-            return await Js.InvokeAsync<string?>("enfilade.zone");
+            id = await Js.InvokeAsync<string?>("enfilade.zone");
         }
-        catch (JSException)
+        catch (Exception error) when (BrowserInterop.Expected(error))
         {
-            return null;
+            id = null;
+        }
+
+        if (!_disposed && !Viewer.Known)
+        {
+            Viewer.Settle(id);
+            StateHasChanged();
         }
     }
+
+    private async Task InitializeThemeAsync()
+    {
+        if (Options.Value.Appearance != Appearance.System || _themes is not { } themes)
+            return;
+
+        try
+        {
+            var dark = await themes.GetSystemDarkModeAsync();
+            if (_disposed)
+                return;
+            _dark = dark;
+            await themes.WatchSystemDarkModeAsync(DarkModeChangedAsync);
+        }
+        catch (Exception error) when (BrowserInterop.Expected(error))
+        {
+            _themeFailed = true;
+        }
+
+        if (!_disposed)
+            StateHasChanged();
+    }
+
+    private Task DarkModeChangedAsync(bool dark) => InvokeAsync(() =>
+    {
+        if (_disposed)
+            return;
+        _dark = dark;
+        StateHasChanged();
+    });
+
+    public void Dispose() => _disposed = true;
+
+    private void Reload() => Navigation.Refresh(forceReload: true);
 
     private void SwitchLanguage() => Navigation.NavigateTo(LanguageChoice.Path(Navigation, _language!), forceLoad: true);
 
     private void SignOut() => Navigation.NavigateTo(Options.Value.SignOutPath!, forceLoad: true);
 
-    private RenderFragment Account(string? name) => @<text>
-        @if (name is not null || _language is not null || Options.Value.AccountLinks.Count > 0)
+    private RenderFragment Account(bool authenticated, string? name) => @<text>
+        @if (authenticated || _language is not null || Options.Value.AccountLinks.Count > 0)
         {
-            var leaving = name is not null && Options.Value.SignOutPath is not null;
+            var display = !authenticated ? null : string.IsNullOrWhiteSpace(name) ? EnfiladeText.Account : name;
+            var leaving = authenticated && Options.Value.SignOutPath is not null;
             <div class="account">
-                @if (name is not null)
+                @if (authenticated)
                 {
-                    <span>@name</span>
+                    <span>@display</span>
                 }
                 @foreach (var link in Options.Value.AccountLinks)
                 {
@@ -131,7 +172,7 @@
                 }
             </div>
             <MudMenu Class="account-menu" PopoverClass="account-menu-popover" EndIcon="@Icons.Material.Filled.ExpandMore" Ripple="false"
-                     Label="@(name ?? (_language is { } shown ? LanguageChoice.Title(shown) : EnfiladeText.Account))"
+                     Label="@(display ?? (_language is { } shown ? LanguageChoice.Title(shown) : EnfiladeText.Account))"
                      AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
                 @foreach (var link in Options.Value.AccountLinks)
                 {

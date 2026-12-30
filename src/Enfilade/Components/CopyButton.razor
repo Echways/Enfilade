@@ -18,11 +18,12 @@
         </span>
     }
 </button>
-<span class="sr" role="status">@(_copied ? EnfiladeText.Copied : null)</span>
+<span class="@(_failed ? null : "sr")" role="status">@(_failed ? EnfiladeText.CopyFailed : _copied ? EnfiladeText.Copied : null)</span>
 
 @code {
     private readonly CancellationTokenSource _gone = new();
     private bool _copied;
+    private bool _failed;
     private int _acknowledgment;
 
     [Parameter, EditorRequired]
@@ -48,20 +49,45 @@
         _gone.Dispose();
     }
 
-    private async Task CopyAsync()
+    private Task CopyAsync() => ConfirmAsync(
+        async () => await Clipboard.CopyAsync(Value),
+        cancellation => Task.Delay(Clipboard.Acknowledged, cancellation));
+
+    private async Task ConfirmAsync(Func<Task<bool>> copy, Func<CancellationToken, Task> wait)
     {
         var cancellation = _gone.Token;
-        if (!await Clipboard.CopyAsync(Value) || cancellation.IsCancellationRequested)
-            return;
-
         var acknowledgment = ++_acknowledgment;
-        _copied = true;
+        _copied = false;
+        _failed = false;
         StateHasChanged();
+
+        bool copied;
         try
         {
-            await Task.Delay(Clipboard.Acknowledged, cancellation);
-            if (acknowledgment == _acknowledgment)
+            copied = await copy();
+        }
+        catch (Exception error) when (BrowserInterop.Expected(error))
+        {
+            copied = false;
+        }
+
+        if (cancellation.IsCancellationRequested || acknowledgment != _acknowledgment)
+            return;
+
+        _copied = copied;
+        _failed = !copied;
+        StateHasChanged();
+        if (!copied)
+            return;
+
+        try
+        {
+            await wait(cancellation);
+            if (!cancellation.IsCancellationRequested && acknowledgment == _acknowledgment)
+            {
                 _copied = false;
+                StateHasChanged();
+            }
         }
         catch (OperationCanceledException)
         {

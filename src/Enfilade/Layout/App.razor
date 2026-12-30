@@ -29,7 +29,14 @@
     <HeadOutlet @rendermode="Mode" />
 </head>
 <body>
-    <Routes @rendermode="Mode" />
+    @if (Mode is null)
+    {
+        <Routes />
+    }
+    else
+    {
+        <StartingRoutes @rendermode="Startup" />
+    }
     <Connection />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
@@ -39,6 +46,7 @@
 
 @code {
     private static readonly IComponentRenderMode Live = new InteractiveServerRenderMode(prerender: false);
+    private static readonly IComponentRenderMode Startup = new InteractiveServerRenderMode(prerender: true);
 
     private static readonly ConditionalWeakTable<ResourceAssetCollection, StrongBox<bool>> ScopedStyles = new();
 

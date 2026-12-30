@@ -84,6 +84,33 @@
   <data name="TryAgain" xml:space="preserve">
     <value>Попробовать ещё раз</value>
   </data>
+  <data name="ThemeUnavailable" xml:space="preserve">
+    <value>Не удалось определить системную тему или отслеживать её изменения. Текущая тема доступна.</value>
+  </data>
+  <data name="ZoneUnavailable" xml:space="preserve">
+    <value>Часовой пояс браузера недоступен. Дата и время показаны в UTC.</value>
+  </data>
+  <data name="RetryReload" xml:space="preserve">
+    <value>Чтобы повторить попытку, сохраните изменения и перезагрузите страницу.</value>
+  </data>
+  <data name="EscapeUnavailable" xml:space="preserve">
+    <value>Клавиша Escape недоступна. Используйте кнопку «Закрыть».</value>
+  </data>
+  <data name="ConnectionHeading" xml:space="preserve">
+    <value>Соединение с сервером</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Запускаем панель и подключаемся к серверу…</value>
+  </data>
+  <data name="StartHelp" xml:space="preserve">
+    <value>Если панель не открывается, проверьте соединение и перезагрузите страницу.</value>
+  </data>
+  <data name="NoScript" xml:space="preserve">
+    <value>Для работы панели нужен JavaScript. Включите его в браузере и перезагрузите страницу.</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>Не удалось скопировать. Повторите попытку или скопируйте текст вручную.</value>
+  </data>
   <data name="Reconnecting" xml:space="preserve">
     <value>Подключаемся к серверу</value>
   </data>

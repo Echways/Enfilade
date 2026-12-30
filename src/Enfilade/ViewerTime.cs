@@ -9,6 +9,8 @@ public sealed class ViewerTime(IOptions<EnfiladeOptions> options)
 
     internal bool Known { get; private set; } = options.Value.TimeZone is not null;
 
+    internal bool UsingFallback { get; private set; }
+
     public string Day(DateTimeOffset moment) => Words.Day(moment, Zone);
 
     public string Minute(DateTimeOffset moment) => Words.Minute(moment, Zone);
@@ -31,7 +33,9 @@ public sealed class ViewerTime(IOptions<EnfiladeOptions> options)
 
     internal void Settle(string? id)
     {
-        Zone = id is not null && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : TimeZoneInfo.Utc;
+        TimeZoneInfo? zone = null;
+        UsingFallback = id is null || !TimeZoneInfo.TryFindSystemTimeZoneById(id, out zone);
+        Zone = zone ?? TimeZoneInfo.Utc;
         Known = true;
     }
 
