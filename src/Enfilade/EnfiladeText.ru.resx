@@ -249,4 +249,10 @@
   <data name="UpdateRequestFailed" xml:space="preserve">
     <value>Не удалось запустить обновление. Попробуйте ещё раз.</value>
   </data>
+  <data name="EditorLabel" xml:space="preserve">
+    <value>Редактор кода</value>
+  </data>
+  <data name="EditorKeyboardHelp" xml:space="preserve">
+    <value>Для выхода нажмите Escape, затем Tab или Shift+Tab.</value>
+  </data>
 </root>

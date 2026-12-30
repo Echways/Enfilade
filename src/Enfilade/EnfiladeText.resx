@@ -249,4 +249,10 @@
   <data name="UpdateRequestFailed" xml:space="preserve">
     <value>Couldn’t start the update. Try again.</value>
   </data>
+  <data name="EditorLabel" xml:space="preserve">
+    <value>Code editor</value>
+  </data>
+  <data name="EditorKeyboardHelp" xml:space="preserve">
+    <value>To leave the editor, press Escape, then Tab or Shift+Tab.</value>
+  </data>
 </root>
