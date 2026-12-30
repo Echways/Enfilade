@@ -59,6 +59,12 @@ jobs:
       name: nuget
       url: https://www.nuget.org/packages/Enfilade/${{ needs.version.outputs.version }}
     steps:
+      - name: Check out release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
@@ -69,6 +75,11 @@ jobs:
         with:
           name: packages
           path: artifacts/packages
+
+      - name: Validate packages
+        env:
+          EXPECTED_VERSION: ${{ needs.version.outputs.version }}
+        run: python3 .github/scripts/validate-packages.py artifacts/packages "$EXPECTED_VERSION"
 
       - name: Log in to NuGet.org
         id: login

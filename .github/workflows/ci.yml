@@ -75,6 +75,11 @@ jobs:
       - name: Pack
         run: dotnet pack Enfilade.slnx -c Release -o artifacts/packages
 
+      - name: Validate packages
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -n1)
+          python3 .github/scripts/validate-packages.py artifacts/packages "$version"
+
       - name: Upload packages
         uses: actions/upload-artifact@v7
         with:
