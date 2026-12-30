@@ -20,6 +20,26 @@ internal sealed class ListingContext<TItem>(NavigationManager navigation, Func<s
     private ListingAddress? _address;
 
     private string? _addressUri;
+    private ListingAddress? _pending;
+    private readonly List<string> _targets = [];
+
+    public void Acknowledge(string uri)
+    {
+        var index = _targets.LastIndexOf(uri);
+        if (index >= 0 && index < _targets.Count - 1)
+        {
+            _targets.RemoveRange(0, index + 1);
+            return;
+        }
+
+        ClearPending();
+    }
+
+    private void ClearPending()
+    {
+        _targets.Clear();
+        _pending = null;
+    }
 
     public ListingParts<CellDefinition<TItem>> Cells { get; } = new();
 
@@ -47,7 +67,24 @@ internal sealed class ListingContext<TItem>(NavigationManager navigation, Func<s
 
     public Task GoAsync(Func<ListingAddress, ListingAddress> change, bool replace = false)
     {
-        navigation.NavigateTo(UriFor(change), replace: replace);
+        if (_pending?.Prefix != prefix())
+            ClearPending();
+
+        var next = change(_pending ?? Address);
+        var target = UriFor(_ => next);
+        _pending = next;
+        if (_targets.Count == 32)
+            _targets.RemoveAt(0);
+        _targets.Add(target);
+        try
+        {
+            navigation.NavigateTo(target, replace: replace);
+        }
+        catch
+        {
+            ClearPending();
+            throw;
+        }
         return Task.CompletedTask;
     }
 

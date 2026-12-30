@@ -159,7 +159,6 @@
     private Request? _recoveredFrom;
     private bool _rowsCurrent;
     private SortOrder? _sort;
-    private SortOrder? _requestedSort;
     private int _shown = 1;
     private string? _failure;
     private bool _ready;
@@ -404,7 +403,7 @@
     {
         _ = InvokeAsync(() =>
         {
-            _requestedSort = null;
+            _context.Acknowledge(args.Location);
             _recoveredFrom = null;
             return ReloadIfChangedAsync();
         });
@@ -416,9 +415,9 @@
     private Task SortByAsync(CellDefinition<TItem> cell) => _context.GoAsync(address =>
     {
         // Server-side navigation can acknowledge the address after another click arrives.
-        var current = _requestedSort ?? SortFor(address)?.Sort;
-        _requestedSort = new SortOrder(cell.Key!, current is { Descending: false } && current.Key == cell.Key);
-        return address with { Sort = _requestedSort, Page = 1 };
+        var current = SortFor(address)?.Sort;
+        var sort = new SortOrder(cell.Key!, current is { Descending: false } && current.Key == cell.Key);
+        return address with { Sort = sort, Page = 1 };
     });
 
     private string Without(string name) => _context.UriFor(address => address with
