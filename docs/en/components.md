@@ -119,6 +119,8 @@ Without a `Limit` it shows the number alone.
 
 The open tab is `?tab=history` in the address, so a link opens the page on the right tab and Back works as expected. Two `Tabs` on one page need distinct `Name`s.
 
+When a tab appears, disappears or changes its `Name`, or the group changes its `Name`, `Tabs` resolves the current address again. Give dynamic tabs distinct, stable names. An unmatched value opens the first tab and stays in the address so a matching tab can appear later. To reorder a keyed group, set `Tab.Order` to each current position. Tabs with the same or unspecified order keep their registration order. Reordering can recreate a mounted panel, so store state that must survive reordering in the owning component.
+
 After a tab switch, the underline moves to the selected label and the new panel fades in below the stationary tab bar. Opening a direct link or enabling reduced motion skips this animation.
 
 
@@ -193,6 +195,8 @@ Put a [menu](#row-menu) in the catalog's `Actions` slot for actions such as rena
 
 A `Wizard` shows `Steps` next to the open step and the buttons that move between them. Only the open `WizardStep` renders. `Current` is the index of the open step; bind it with `@bind-Current` to read or set it, or leave it out and the wizard keeps it itself.
 
+`Title` and `Detail` update the header when their values change. The open step's title also labels the wizard body for assistive technology.
+
 ```razor
 <Wizard @bind-Current="_step" OnFinish="CreateAsync" Done="Order created">
     <WizardStep Title="Customer" Detail="@_draft.Customer" OnLeave="CheckCustomer">
@@ -212,4 +216,19 @@ A `Wizard` shows `Steps` next to the open step and the buttons that move between
 }
 ```
 
-`OnLeave` runs when the user presses "Next", or "Finish" on the last step. A `PanelException` keeps the user on the step, marks it failed in the header and shows its message. "Next" never reloads the page. "Finish" runs `OnFinish` through `Act`, so `Done`, `Confirm` and `Refresh` work as on a `Button`; `Finish` changes its label. Back is always free.
+`OnLeave` runs when the user presses "Next", or "Finish" on the last step. A `PanelException` keeps the user on the step, marks it failed in the header and shows its message. "Next" never reloads the page. "Finish" runs `OnFinish` through `Act`, so `Done`, `Confirm` and `Refresh` work as on a `Button`; `Finish` changes its label. Back invalidates a pending leave check and is blocked while a bound transition or finish callback is being committed.
+
+Use `WizardStep.TryLeaveAsync` and `Wizard.TryFinishAsync` for direct, result-bearing callbacks. Returning `false` or cancelling the task stops the transition or finish operation. The explicit callbacks take precedence over `OnLeave` and `OnFinish` when supplied.
+
+Back, a change to `Current` or a change to the step sequence invalidates a pending leave check. Its result cannot advance or finish the wizard or mark another step as failed. An empty wizard has no transition buttons.
+
+For dynamic steps, give each step a stable `@key` and set `Order` to its current position. Steps with equal `Order` keep their registration order. The default is `0`. A surviving open step stays selected across reordering and updates the bound index. Removing it selects the step at the same index, or the last remaining step.
+
+```razor
+<Wizard @bind-Current="_step">
+    @foreach (var item in _steps)
+    {
+        <WizardStep @key="item.Id" Order="@item.Position" Title="@item.Title">@item.Content</WizardStep>
+    }
+</Wizard>
+```

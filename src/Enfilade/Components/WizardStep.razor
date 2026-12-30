@@ -19,12 +19,32 @@
     public string? Detail { get; set; }
 
     [Parameter]
+    public int Order { get; set; }
+
+    [Parameter]
     public EventCallback OnLeave { get; set; }
+
+    [Parameter]
+    public Func<Task<bool>>? TryLeaveAsync { get; set; }
 
     [Parameter, EditorRequired]
     public RenderFragment ChildContent { get; set; } = default!;
 
-    protected override void OnInitialized() => Owner.Add(this);
+    private (int Order, string Title, string? Detail)? _published;
+
+    protected override void OnParametersSet()
+    {
+        var current = (Order, Title, Detail);
+        var previous = _published;
+        if (previous is { } value && value == current)
+            return;
+
+        _published = current;
+        if (previous is { } old)
+            Owner.Changed(old.Order != Order);
+        else
+            Owner.Add(this);
+    }
 
     public void Dispose() => Owner.Remove(this);
 }
