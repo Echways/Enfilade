@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Enfilade.Account;
 using Enfilade.Account.Demo;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace Enfilade.Tests;
 
@@ -9,7 +10,8 @@ public class AccountServiceContractTests
     private readonly IAccountService _account = new DemoAccountService(new DemoCustomer(withoutSubscription: false));
 
     [Theory]
-    [InlineData("another-account", "test")]
+    [InlineData("another-account", CookieAuthenticationDefaults.AuthenticationScheme)]
+    [InlineData(DemoCustomer.Id, "test")]
     [InlineData(DemoCustomer.Id, null)]
     public async Task Foreign_or_unauthenticated_account_cannot_read_or_open_billing(string customerId, string? scheme)
     {
@@ -23,7 +25,7 @@ public class AccountServiceContractTests
     [Fact]
     public async Task Owner_can_read_and_manage_payment_but_cannot_buy_another_subscription()
     {
-        var owner = Principal(DemoCustomer.Id, "test");
+        var owner = Principal(DemoCustomer.Id, CookieAuthenticationDefaults.AuthenticationScheme);
         var token = Xunit.TestContext.Current.CancellationToken;
 
         var account = await _account.LoadAsync(owner, token);
