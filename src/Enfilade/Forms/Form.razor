@@ -1,6 +1,5 @@
 @namespace Enfilade
 @implements IDisposable
-@using System.Buffers
 @using System.Text.Json
 @using System.Text.Json.Serialization
 @using Microsoft.AspNetCore.Components.Forms
@@ -11,7 +10,7 @@
 @inject ErrorMessages Errors
 @inject ILogger<Form> Logger
 
-<EditForm EditContext="_edit" OnValidSubmit="SubmitAsync" class="form">
+<EditForm @key="_edit" EditContext="_edit" OnSubmit="SubmitAsync" class="form">
     <DataAnnotationsValidator />
     <div class="group">
         @ChildContent
@@ -37,11 +36,13 @@
         ReferenceHandler = ReferenceHandler.IgnoreCycles,
     };
 
-    private readonly ArrayBufferWriter<byte> _snapshot = new();
-    private Utf8JsonWriter? _writer;
     private EditContext _edit = default!;
     private ValidationMessageStore _server = default!;
-    private byte[] _saved = [];
+    private string? _saved;
+    private string? _current;
+    private long _revision;
+    private long? _version;
+    private bool _disposed;
     private string? _error;
     private bool _busy;
     private bool _dirty;
@@ -57,6 +58,15 @@
 
     [Parameter]
     public EventCallback OnSubmit { get; set; }
+
+    [Parameter]
+    public Func<object, Task<bool>>? TrySaveAsync { get; set; }
+
+    [Parameter]
+    public Func<object, string>? SnapshotKey { get; set; }
+
+    [Parameter]
+    public long? ChangeVersion { get; set; }
 
     [Parameter]
     public string? Submit { get; set; }
@@ -79,70 +89,111 @@
 
     protected override void OnParametersSet()
     {
-        if (_edit?.Model != Model)
+        if (!ReferenceEquals(_edit?.Model, Model))
         {
             if (_edit is not null)
                 _edit.OnFieldChanged -= FieldChanged;
             _edit = new EditContext(Model);
             _server = new ValidationMessageStore(_edit);
             _edit.OnFieldChanged += FieldChanged;
-            _saved = Snapshot().ToArray();
-            _dirty = false;
+            _error = null;
+            _version = ChangeVersion;
+            _saved = _current = Snapshot();
+            _dirty = _saved is null;
             return;
         }
 
-        _dirty = Changed();
+        if (ChangeVersion is null || ChangeVersion != _version)
+            Inspect();
     }
 
     public void Dispose()
     {
+        _disposed = true;
         _edit.OnFieldChanged -= FieldChanged;
-        _writer?.Dispose();
         Guard?.Forget(this);
     }
 
-    private bool Changed() => !Snapshot().SequenceEqual(_saved);
+    private bool Owns(EditContext edit) => !_disposed && ReferenceEquals(edit, _edit);
 
-    private ReadOnlySpan<byte> Snapshot()
+    private string? Snapshot()
     {
-        _snapshot.ResetWrittenCount();
-        if (_writer is null)
-            _writer = new Utf8JsonWriter(_snapshot);
-        else
-            _writer.Reset();
-        JsonSerializer.Serialize(_writer, Model, Model.GetType(), SnapshotOptions);
-        return _snapshot.WrittenSpan;
+        try
+        {
+            if (SnapshotKey is { } key)
+                return key(Model) ?? throw new InvalidOperationException("SnapshotKey returned null.");
+            return JsonSerializer.Serialize(Model, Model.GetType(), SnapshotOptions);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Cannot compare snapshots for {ModelType}", Model.GetType());
+            return null;
+        }
+    }
+
+    private void Inspect(bool fieldChanged = false)
+    {
+        _version = ChangeVersion;
+        var current = Snapshot();
+        if (fieldChanged || current != _current)
+            _revision++;
+        _current = current;
+        _dirty = current is null || current != _saved;
     }
 
     private void FieldChanged(object? sender, FieldChangedEventArgs args)
     {
-        _server.Clear(args.FieldIdentifier);
-        var dirty = Changed();
-        if (dirty == _dirty)
+        if (!ReferenceEquals(sender, _edit))
             return;
 
-        _dirty = dirty;
-        StateHasChanged();
+        _server.Clear(args.FieldIdentifier);
+        var dirty = _dirty;
+        Inspect(fieldChanged: true);
+        if (dirty != _dirty)
+            StateHasChanged();
     }
 
-    private async Task SubmitAsync()
+    private async Task SubmitAsync(EditContext edit)
     {
-        if (_busy)
+        if (_busy || !Owns(edit))
             return;
 
         _busy = true;
         _error = null;
         try
         {
-            if (!await SaveAsync())
+            _server.Clear();
+            edit.NotifyValidationStateChanged();
+            if (!edit.Validate() || !Owns(edit))
                 return;
 
-            _saved = Snapshot().ToArray();
-            _dirty = false;
-            Snackbar.Add(Done ?? EnfiladeText.Saved, Severity.Normal);
+            var model = edit.Model;
+            var dialog = Dialog;
+            Inspect();
+            var sent = _current;
+            var revision = _revision;
+            var ok = await SaveAsync(edit, revision);
+            if (!Owns(edit))
+                return;
+
+            if (ok)
+                _saved = sent;
+            Inspect();
+            if (!ok)
+                return;
+
+            if (!_dirty && revision == _revision)
+                Snackbar.Add(Done ?? EnfiladeText.Saved, Severity.Normal);
             if (Refresh)
+            {
                 await CurrentPage.RefreshAsync();
-            Dialog?.Close(DialogResult.Ok(Model));
+                if (!Owns(edit))
+                    return;
+                Inspect();
+            }
+
+            if (!_dirty && revision == _revision && ReferenceEquals(dialog, Dialog))
+                dialog?.Close(DialogResult.Ok(model));
         }
         finally
         {
@@ -150,28 +201,66 @@
         }
     }
 
-    private async Task<bool> SaveAsync()
+    private async Task<bool> SaveAsync(EditContext edit, long revision)
     {
         try
         {
+            if (TrySaveAsync is { } save)
+                return await save(edit.Model);
+
             await OnSubmit.InvokeAsync();
             return true;
         }
         catch (FieldException exception)
         {
+            if (!Owns(edit) || revision != _revision)
+                return false;
+
+            var general = edit.Field(string.Empty);
             foreach (var (field, message) in exception.Errors)
-                _server.Add(_edit.Field(field), message);
-            _edit.NotifyValidationStateChanged();
+                _server.Add(Resolve(edit, field), message);
+            var messages = _server[general].ToArray();
+            if (messages.Length != 0)
+                _error = string.Join(" ", messages);
+            edit.NotifyValidationStateChanged();
         }
         catch (Exception exception) when (ErrorMessages.Cancelled(exception))
         {
         }
         catch (Exception exception)
         {
-            _error = Errors.Describe(exception, Logger, EnfiladeText.Failed);
+            if (Owns(edit))
+                _error = Errors.Describe(exception, Logger, EnfiladeText.Failed);
         }
 
         return false;
+    }
+
+    private FieldIdentifier Resolve(EditContext edit, string path)
+    {
+        var owner = edit.Model;
+        var parts = path.Split('.');
+        try
+        {
+            for (var i = 0; i < parts.Length; i++)
+            {
+                var name = parts[i];
+                var property = System.ComponentModel.TypeDescriptor.GetProperties(owner).Find(name, false);
+                if (property is null)
+                    break;
+                if (i == parts.Length - 1)
+                    return new FieldIdentifier(owner, name);
+                if (property.GetValue(owner) is not object child || child.GetType().IsValueType)
+                    break;
+                owner = child;
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Cannot resolve server field {Field}", path);
+        }
+
+        return edit.Field(string.Empty);
     }
 
     private async Task LeavingAsync(LocationChangingContext leaving)
