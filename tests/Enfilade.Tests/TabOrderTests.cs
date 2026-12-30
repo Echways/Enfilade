@@ -47,7 +47,7 @@ public sealed class TabOrderTests : BunitContext
         });
 
     [Fact]
-    public void NamedSelectionSurvivesOrderAndMembershipChanges()
+    public async Task NamedSelectionSurvivesOrderAndMembershipChanges()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/?keep=1&tab=b");
@@ -73,7 +73,7 @@ public sealed class TabOrderTests : BunitContext
         Assert.EndsWith("?keep=1&tab=b", nav.Uri);
         Assert.Equal(0, writes);
 
-        cut.FindAll(".mud-tab")[1].Click();
+        await cut.InvokeAsync(() => cut.FindAll(".mud-tab")[1].Click());
         Check(cut, "cab", "a");
         Assert.EndsWith("?keep=1&tab=a", nav.Uri);
         Assert.Equal(1, writes);
@@ -93,13 +93,13 @@ public sealed class TabOrderTests : BunitContext
     }
 
     [Fact]
-    public void StaticHostRetainsNumericFallbackAndFirstTabUrl()
+    public async Task StaticHostRetainsNumericFallbackAndFirstTabUrl()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/?keep=1&tab=1");
         var cut = Render<Hosts.TwoTabs>();
         Assert.Equal("История заказа", cut.Find(".history").TextContent);
-        cut.FindAll(".mud-tab")[0].Click();
+        await cut.InvokeAsync(() => cut.FindAll(".mud-tab")[0].Click());
         cut.WaitForAssertion(() => Assert.Equal("Обзор заказа", cut.Find(".overview").TextContent));
         Assert.EndsWith("?keep=1", nav.Uri);
     }
