@@ -2,7 +2,6 @@ window.enfilade = {
     visible: () => document.visibilityState === "visible",
     zone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
     catalogSettled: async panel => {
-        // Flush the new state before querying its transition.
         getComputedStyle(panel).gridTemplateRows;
         const height = panel.getAnimations?.().find(animation => animation.transitionProperty === "grid-template-rows");
         await height?.finished?.catch(() => {});

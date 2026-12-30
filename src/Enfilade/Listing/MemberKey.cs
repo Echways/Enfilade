@@ -7,7 +7,6 @@ internal static class MemberKey
     public static string? Of(LambdaExpression selector)
     {
         var names = new List<string>();
-        // Keep existing column names independent of the executable sort key.
         var node = selector.Body is UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked } convert
             ? convert.Operand
             : selector.Body;

@@ -1231,7 +1231,6 @@ button.btn-quiet:active:not(:disabled) {
     }
 
     .catalog-content {
-        /* Allow focus rings and positioned content to extend outside the open panel. */
         transition: overflow 0s var(--catalog-open) allow-discrete;
     }
 
@@ -1264,7 +1263,6 @@ button.btn-quiet:active:not(:disabled) {
         }
     }
 
-    /* A quick Tab into the opening panel must reveal the focused control immediately. */
     .catalog-panel:not([hidden], [inert]):focus-within,
     .catalog-panel:not([hidden], [inert]):focus-within > .catalog-content,
     .catalog-panel:not([hidden], [inert]):focus-within > .catalog-content > .catalog-body {
@@ -1671,7 +1669,6 @@ button.btn-quiet:active:not(:disabled) {
         transform-origin: bottom left;
     }
 
-    /* Keep MudBlazor's measured popover bounds stable during the reveal. */
     :is(.row-actions-popover, .account-menu-popover).mud-popover-open > .mud-menu-list-wrapper {
         transform-origin: inherit;
         animation: menu-scale-in var(--menu-reveal);
@@ -3309,7 +3306,6 @@ a.crumb:hover {
     display: block;
 }
 
-/* MudBlazor sets the slider transition inline. */
 .tabs > .mud-tabs-tabbar .mud-tab-slider {
     transition: none !important;
 }

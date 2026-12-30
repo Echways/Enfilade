@@ -13,7 +13,6 @@ internal sealed class DemoAccountService(DemoCustomer customer) : IAccountServic
         return Task.FromResult(new Uri(BillingPath(purpose), UriKind.Relative));
     }
 
-    // Local simulation only. This stable route does not create a provider session.
     internal static string BillingPath(BillingPurpose purpose) => $"demo/billing/{purpose}";
 }
 
