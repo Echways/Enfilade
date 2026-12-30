@@ -59,9 +59,9 @@ Import `Enfilade.Account` in Razor and render the pieces you need. This excerpt 
 | `AccountSubscriptionPanel` | Plan name, status, period and next payment, with guidance for overdue payment or disabled auto-renewal. Pass `Actions` for operations such as choosing a plan or managing renewal. |
 | `AccountPaymentPanel` | A masked payment method or an empty state. Pass `Actions` to open your payment settings. |
 | `AccountInvoicesPanel` | Recent invoices, newest first, with localized statuses and optional document links. Use `Actions` to link to a full invoice history. |
+| `AccountProfilePanel` | Name, email and an optional link to the host's profile editor. Pass `Actions` to replace the `ManageUrl` link with your own controls. |
 
 Set `RecentLimit="3"` to show the three newest invoices and group any remaining supplied invoices under **Earlier invoices**.
-| `AccountProfilePanel` | Name, email and an optional link to the host's profile editor. Pass `Actions` to replace the `ManageUrl` link with your own controls. |
 
 ![Billing and invoices in the Fieldwork demo on a phone](../screenshots/account-billing-mobile.png)
 
@@ -73,6 +73,8 @@ Set `RecentLimit="3"` to show the three newest invoices and group any remaining 
 - If the service uses EF Core, create a context per operation through a factory. A scoped service in an interactive server circuit lives across interactions.
 
 Use `BillingDestination.TryResolve` in the action handler. Pass the application's base URI (including its trailing slash), and list the exact HTTPS origins of your provider, including a port if it uses a non-default one. Navigate to the returned URI only on success.
+
+Relative references are app-base-relative. They may include a query or fragment if the reference is well formed and resolves within the application. Root-relative paths, dot segments, encoded separators and repeatedly encoded path segments are rejected. The base must be an absolute HTTP or HTTPS URI with a trailing slash and without credentials, query or fragment. Trusted absolute destinations must use HTTPS and match the configured host and effective port. An omitted HTTPS port is equivalent to 443. Each configured trusted origin must have a root path and no credentials, query or fragment.
 
 ```csharp
 var destination = await account.OpenBillingAsync(user, purpose, token);
@@ -86,6 +88,8 @@ navigation.NavigateTo(validated.AbsoluteUri, forceLoad: true);
 Keep ownership and operation checks in `IAccountService` and at any invoice or billing endpoint. The [demo service contract tests](../../tests/Enfilade.Tests/AccountServiceContractTests.cs) exercise a valid owner, another authenticated account and an anonymous caller.
 
 ## Run the demo
+
+The demo uses stable local links to simulate billing operations with in-memory state. Production implementations of `IAccountService.OpenBillingAsync` must authorize the operation and create a fresh checkout or portal session with their payment provider. The demo reads the invoice document from its current invoice history.
 
 ```sh
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project samples/Enfilade.Account.Demo -- --urls http://127.0.0.1:5186
