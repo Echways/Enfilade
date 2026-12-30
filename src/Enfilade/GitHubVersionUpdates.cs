@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -16,9 +15,6 @@ public sealed class GitHubVersionUpdates(HttpClient http, string repository) : I
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
 
         using var response = await http.SendAsync(request, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            return null;
-
         response.EnsureSuccessStatusCode();
         var release = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
         var tag = release.GetProperty("tag_name").GetString();

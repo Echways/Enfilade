@@ -3,9 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**", "LICENSE"]
   pull_request:
-    paths-ignore: ["**.md", "docs/**", "LICENSE"]
   workflow_call:
 
 permissions:
@@ -27,6 +25,8 @@ jobs:
       - name: Set up .NET
         uses: ./.github/actions/dotnet
 
+      - run: dotnet --version
+
       - name: Check C# formatting
         run: dotnet format Enfilade.slnx --verify-no-changes
 
@@ -40,6 +40,8 @@ jobs:
 
       - name: Set up .NET
         uses: ./.github/actions/dotnet
+
+      - run: dotnet --version
 
       - name: Test
         run: dotnet test --project tests/Enfilade.Tests -c Release --results-directory "$GITHUB_WORKSPACE/TestResults" --report-xunit-junit --coverage --coverage-output-format cobertura
@@ -63,7 +65,7 @@ jobs:
 
   pack:
     name: Pack
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out
@@ -72,8 +74,20 @@ jobs:
       - name: Set up .NET
         uses: ./.github/actions/dotnet
 
+      - run: dotnet --info
+
       - name: Pack
         run: dotnet pack Enfilade.slnx -c Release -o artifacts/packages
+
+      - name: Validate packages
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -n1)
+          python3 .github/scripts/validate-packages.py artifacts/packages "$version"
+
+      - name: Test installed packages in clean consumers
+        run: |
+          dotnet package list --project Enfilade.slnx --include-transitive --no-restore
+          bash .github/consumer/check.sh
 
       - name: Upload packages
         uses: actions/upload-artifact@v7

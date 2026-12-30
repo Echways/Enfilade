@@ -59,8 +59,12 @@ builder.Services.AddEnfilade(shell => shell.Appearance = Appearance.System);
 builder.Services.AddScoped<IVersionUpdates, MyVersionUpdates>();
 ```
 
-Возвращайте `null` из `CheckAsync`, если обновлений нет. Если вышел новый релиз,
-верните `VersionUpdate` с версией и HTTPS-ссылкой на описание изменений.
+Возвращайте `null` из `CheckAsync`, только если успешная проверка показала,
+что более новой версии нет. Если вышел новый релиз, верните `VersionUpdate`
+с версией и HTTPS-ссылкой на описание изменений. При ошибке проверки выбросьте
+исключение, чтобы диалог сообщил о сбое. `GitHubVersionUpdates` считает HTTP 404
+ошибкой проверки. Такой ответ возможен при недоступности репозитория или отсутствии стабильного релиза.
+
 Для релизов GitHub можно использовать `GitHubVersionUpdates` с `HttpClient`
 и именем репозитория в формате `owner/repo`. Необязательный обработчик
 `InstallAsync` вызывается по кнопке **Начать обновление**. Проверяйте права
