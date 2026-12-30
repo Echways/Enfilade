@@ -21,6 +21,8 @@ public sealed partial class EnfiladeOptions
 
     public IList<string> Languages { get; set; } = [];
 
+    public bool ConfigureRequestLocalization { get; set; } = true;
+
     public string? LoginPath { get; set; }
 
     public string? SignOutPath { get; set; }

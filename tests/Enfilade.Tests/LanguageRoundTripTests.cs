@@ -14,6 +14,31 @@ namespace Enfilade.Tests;
 public class LanguageRoundTripTests
 {
     [Fact]
+    public void Host_can_keep_its_own_localization_providers()
+    {
+        var services = WebApplication.CreateBuilder().Services;
+        services.Configure<RequestLocalizationOptions>(o => o.RequestCultureProviders = [new QueryStringRequestCultureProvider()]);
+        services.AddEnfilade(shell => shell.ConfigureRequestLocalization = false);
+        using var provider = services.BuildServiceProvider();
+        var options = provider.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value;
+        Assert.IsType<QueryStringRequestCultureProvider>(Assert.Single(options.RequestCultureProviders));
+    }
+
+    [Fact]
+    public void Language_cookie_covers_the_mount_root_and_children_only()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.PathBase = "/admin";
+        LanguageChoice.Choose(context, "en", null, Options.Create(new EnfiladeOptions()));
+        var cookies = new CookieContainer();
+        var root = new Uri("https://example.test/admin");
+        cookies.SetCookies(root, context.Response.Headers.SetCookie.ToString());
+        Assert.NotEmpty(cookies.GetCookieHeader(root));
+        Assert.NotEmpty(cookies.GetCookieHeader(new Uri(root, "/admin/orders")));
+        Assert.Empty(cookies.GetCookieHeader(new Uri(root, "/administrator")));
+    }
+
+    [Fact]
     public async Task Switch_links_write_the_canonical_cookie_and_restore_the_culture()
     {
         var token = Xunit.TestContext.Current.CancellationToken;

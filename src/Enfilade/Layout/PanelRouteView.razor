@@ -1,12 +1,17 @@
+@using Microsoft.Extensions.Logging
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
+@inject NavigationManager Navigation
+@inject ILogger<PanelRouteView> Logger
 @inject IOptions<EnfiladeOptions> Options
 @inject IAuthorizationPolicyProvider Policies
 @inject IAuthorizationService Authorization
 
 @if (_allowed == true)
 {
-    <RouteView RouteData="Route" DefaultLayout="typeof(MainLayout)" />
+    <CascadingValue Value="_draft" @key="_owner">
+        <RouteView RouteData="Route" DefaultLayout="typeof(MainLayout)" />
+    </CascadingValue>
 }
 else if (_allowed == false)
 {
@@ -22,7 +27,24 @@ else if (_allowed == false)
     </LayoutView>
 }
 
+else if (_failed)
+{
+    <main role="alert">
+        <p>@EnfiladeText.LoadFailed</p>
+        <button type="button" @onclick="EvaluateAsync">@EnfiladeText.TryAgain</button>
+    </main>
+}
+else
+{
+    <main role="status">@EnfiladeText.Starting</main>
+}
+
 @code {
+    private PageDraft _draft = new();
+    private ClaimsPrincipal? _owner;
+    private readonly ClaimsPrincipal _anonymous = new(new ClaimsIdentity());
+    private string? _uri;
+    private bool _failed;
     private bool? _allowed;
     private bool _authenticate;
     private int _evaluation;
@@ -33,17 +55,43 @@ else if (_allowed == false)
     [CascadingParameter]
     private Task<AuthenticationState>? Authentication { get; set; }
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => EvaluateAsync();
+
+    private async Task EvaluateAsync()
     {
         var evaluation = ++_evaluation;
         var page = Route.PageType;
         _allowed = null;
-        var user = Authentication is null ? new ClaimsPrincipal(new ClaimsIdentity()) : (await Authentication).User;
-        var allowed = await SectionAccess.AllowsAsync(page, user, Options.Value, Policies, Authorization);
-        if (evaluation != _evaluation)
-            return;
+        _failed = false;
+        if (_uri != Navigation.Uri)
+        {
+            _uri = Navigation.Uri;
+            _draft = new();
+        }
 
-        _authenticate = Options.Value.LoginPath is not null && !user.Identities.Any(identity => identity.IsAuthenticated);
-        _allowed = allowed;
+        try
+        {
+            var user = Authentication is null ? _anonymous : (await Authentication).User;
+            if (evaluation != _evaluation)
+                return;
+
+            var allowed = await SectionAccess.AllowsAsync(page, user, Options.Value, Policies, Authorization);
+            if (evaluation != _evaluation)
+                return;
+
+            if (!allowed || !ReferenceEquals(_owner, user))
+                _draft = new();
+            _owner = user;
+            _authenticate = Options.Value.LoginPath is not null && !user.Identities.Any(identity => identity.IsAuthenticated);
+            _allowed = allowed;
+        }
+        catch (Exception exception)
+        {
+            if (evaluation != _evaluation)
+                return;
+
+            _failed = true;
+            Logger.LogWarning(exception, "Page access evaluation failed for {Page}", page);
+        }
     }
 }

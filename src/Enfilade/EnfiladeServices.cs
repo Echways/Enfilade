@@ -46,6 +46,9 @@ public static class EnfiladeServices
         services.AddScoped<Act>();
         services.AddOptions<RequestLocalizationOptions>().Configure<IOptions<EnfiladeOptions>>((localization, shell) =>
         {
+            if (!shell.Value.ConfigureRequestLocalization)
+                return;
+
             var spoken = LanguageChoice.Spoken(shell.Value);
             localization.SetDefaultCulture(shell.Value.Language)
                 .AddSupportedCultures(spoken)
@@ -65,7 +68,8 @@ public static class EnfiladeServices
     public static RazorComponentsEndpointConventionBuilder MapEnfilade(this WebApplication app)
     {
         var options = app.Services.GetRequiredService<IOptions<EnfiladeOptions>>().Value;
-        app.UseRequestLocalization();
+        if (options.ConfigureRequestLocalization)
+            app.UseRequestLocalization();
         app.UseAntiforgery();
         app.MapStaticAssets();
         app.MapGet("/language/{culture}", LanguageChoice.Choose);
