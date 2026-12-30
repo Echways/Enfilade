@@ -1,10 +1,30 @@
+@inject IOptions<EnfiladeOptions> Options
+
 <MudDialog Class="confirm" TitleClass="confirm-head" ContentClass="confirm-body" ActionsClass="confirm-foot">
     <TitleContent>
-        <h2>@EnfiladeText.CheckForUpdates</h2>
+        <h2>@(Options.Value.ComponentVersions.Count > 0 ? EnfiladeText.ComponentVersions : EnfiladeText.CheckForUpdates)</h2>
     </TitleContent>
     <DialogContent>
-        <p>@Words.Format(EnfiladeText.Version, CurrentVersion)</p>
-        <p role="status">@Status</p>
+        @if (Options.Value.ComponentVersions.Count > 0)
+        {
+            <dl class="component-versions">
+                <dt>@EnfiladeText.Panel</dt>
+                <dd>@CurrentVersion</dd>
+                @foreach (var component in Options.Value.ComponentVersions)
+                {
+                    <dt>@component.Name</dt>
+                    <dd>@component.Version</dd>
+                }
+            </dl>
+        }
+        else
+        {
+            <p>@Words.Format(EnfiladeText.Version, CurrentVersion)</p>
+        }
+        @if (Updates is not null)
+        {
+            <p role="status">@Status</p>
+        }
         @if (_update?.ReleaseNotes is { IsAbsoluteUri: true, Scheme: "https" } releaseNotes)
         {
             <a href="@releaseNotes" target="_blank" rel="noopener noreferrer">@EnfiladeText.ReleaseNotes</a>

@@ -23,11 +23,14 @@ public sealed partial class VersionDialog : IDisposable
     [Parameter, EditorRequired]
     public string CurrentVersion { get; set; } = default!;
 
-    [Parameter, EditorRequired]
-    public IVersionUpdates Updates { get; set; } = default!;
+    [Parameter]
+    public IVersionUpdates? Updates { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
+        if (Updates is null)
+            return;
+
         var ct = _lifetime.Token;
         try
         {

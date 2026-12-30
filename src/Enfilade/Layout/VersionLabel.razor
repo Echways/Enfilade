@@ -5,13 +5,13 @@
 @inject IDialogService Dialogs
 @inject IOptions<EnfiladeOptions> Options
 
-@if (_updates is null)
+@if (_updates is null && !HasComponents)
 {
     <span class="version">@Label</span>
 }
 else
 {
-    <button class="version version-check" type="button" title="@EnfiladeText.CheckForUpdates" @onclick="OpenAsync">@Label</button>
+    <button class="version version-check" type="button" title="@Title" @onclick="OpenAsync">@Label</button>
 }
 
 @code {
@@ -19,6 +19,8 @@ else
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
 
     private string Version => Options.Value.Version ?? LibraryVersion;
+    private bool HasComponents => Options.Value.ComponentVersions.Count > 0;
+    private string Title => HasComponents ? EnfiladeText.ComponentVersions : EnfiladeText.CheckForUpdates;
     private string Label => Words.Format(EnfiladeText.Version, Version);
     private IVersionUpdates? _updates;
     private bool _open;
@@ -35,7 +37,7 @@ else
 
     private async Task OpenAsync()
     {
-        if (_open || _updates is null)
+        if (_open)
             return;
 
         _open = true;
@@ -46,7 +48,7 @@ else
                 { dialog => dialog.CurrentVersion, Version },
                 { dialog => dialog.Updates, _updates },
             };
-            var dialog = await Dialogs.ShowAsync<VersionDialog>(EnfiladeText.CheckForUpdates, parameters, ConfirmDialog.Centered);
+            var dialog = await Dialogs.ShowAsync<VersionDialog>(Title, parameters, ConfirmDialog.Centered);
             await dialog.Result;
         }
         finally
