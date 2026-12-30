@@ -15,3 +15,13 @@ Use page authorization attributes and policies evaluated against the current pri
 For equivalent decisions, keep the effective HTTP authorization metadata consistent with the page attributes and the panel policy. Policies requiring an HTTP resource, endpoint-only requirements or explicit authentication schemes are outside the shared contract. Interactive authorization cannot authenticate a circuit again with a selected HTTP scheme.
 
 Authorize sensitive server operations independently. Menu visibility and page routing do not authorize a data operation.
+
+## Shared localization
+
+By default, Enfilade configures request localization and installs its middleware. This uses the standard culture cookie.
+
+If the host owns localization, set `ConfigureRequestLocalization` to `false`. Configure the host's providers and middleware yourself. Ensure that panel requests support the configured panel cultures and the standard culture cookie. The language switch remains available.
+
+## Editing during access checks
+
+An asynchronous check removes the protected view until access is granted. To recover an edit, receive a nullable `[CascadingParameter] public PageDraft? Draft { get; set; }` and keep the page's editable model in `Draft.Model`. Reuse it on initialization and clear it after saving or discarding. The model stays in memory for the same URI and principal instance. Navigation, denial or a different principal starts a new draft. The host must replace the principal when switching users. A failed check displays a retry button.

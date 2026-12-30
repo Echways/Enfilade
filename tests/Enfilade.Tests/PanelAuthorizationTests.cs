@@ -157,9 +157,66 @@ public class PanelAuthorizationTests : PanelContext
         _ => new(new ClaimsIdentity()),
     };
 
+    [Fact]
+    public async Task Current_route_and_menu_follow_changes_to_the_authenticated_principal()
+    {
+        var state = new ViewerState(PrincipalFor("admin"));
+        Services.RemoveAll<IAuthorizationService>();
+        Services.RemoveAll<IAuthorizationPolicyProvider>();
+        Services.AddAuthorization(options => Policies(options, privatePanel: true));
+        Services.AddSingleton<AuthenticationStateProvider>(state);
+        Services.Configure<EnfiladeOptions>(options => options.LoginPath = "welcome");
+        RegisterSections(new EnfiladeBuilder(Services));
+
+        var location = Services.GetRequiredService<NavigationManager>();
+        location.NavigateTo("reader");
+        var router = Render<CascadingAuthenticationState>(parameters => parameters.AddChildContent<Routes>());
+        AssertAllowed();
+
+        var draft = router.FindComponent<CascadingValue<PageDraft>>().Instance.Value!;
+        draft.Model = "unsaved";
+        var pending = new TaskCompletionSource<AuthenticationState>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await router.InvokeAsync(() => state.SetPending(pending.Task));
+        router.WaitForAssertion(() => Assert.Empty(router.FindComponents<ReaderPage>()));
+        pending.SetResult(await state.GetAuthenticationStateAsync());
+        AssertAllowed();
+        Assert.Same(draft, router.FindComponent<CascadingValue<PageDraft>>().Instance.Value);
+
+        await router.InvokeAsync(() => state.Set("manager"));
+        router.WaitForAssertion(() =>
+        {
+            Assert.EndsWith("/reader", location.Uri, StringComparison.Ordinal);
+            Assert.Empty(router.FindAll("nav a[href='reader']"));
+            Assert.Empty(router.FindComponents<ReaderPage>());
+            Assert.Contains(EnfiladeText.ForbiddenHeading, router.Find("main").TextContent, StringComparison.Ordinal);
+        });
+
+        await router.InvokeAsync(() => state.Set("admin"));
+        AssertAllowed();
+
+        Assert.Null(router.FindComponent<CascadingValue<PageDraft>>().Instance.Value!.Model);
+
+        void AssertAllowed() => router.WaitForAssertion(() =>
+        {
+            Assert.EndsWith("/reader", location.Uri, StringComparison.Ordinal);
+            Assert.Single(router.FindAll("nav a[href='reader']"));
+            Assert.Single(router.FindComponents<ReaderPage>());
+        });
+    }
+
     private sealed class ViewerState(ClaimsPrincipal viewer) : AuthenticationStateProvider
     {
-        public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(new AuthenticationState(viewer));
+        private ClaimsPrincipal _current = viewer;
+
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(new AuthenticationState(_current));
+
+        public void SetPending(Task<AuthenticationState> pending) => NotifyAuthenticationStateChanged(pending);
+
+        public void Set(string viewerName)
+        {
+            _current = PrincipalFor(viewerName);
+            NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+        }
     }
 
     private sealed class ViewerAuthentication(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
