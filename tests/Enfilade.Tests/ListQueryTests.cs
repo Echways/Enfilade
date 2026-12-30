@@ -84,14 +84,35 @@ public class ListQueryTests
         }
     }
 
-    [Fact]
-    public void Search_lowers_its_term_regardless_of_culture()
+    private sealed record Contact(string? Name);
+
+    [Theory]
+    [InlineData("I")]
+    [InlineData("ı")]
+    public void Turkish_search_agrees_for_items_and_local_load(string term)
     {
         var culture = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
         try
         {
-            Assert.Equal(["i"], Values(Conditions.Search<Order>([order => order.Customer], "I")).OfType<string>());
+            Contact[] rows = [new("I"), new("ı"), new("i"), new("İ"), new(Name: null)];
+            var search = Conditions.Search<Contact>([row => row.Name], term);
+            Assert.Equal(["ı"], Values(search).OfType<string>());
+            var compiled = search.Compile();
+            Assert.True(compiled(rows[0]));
+            Assert.True(compiled(rows[1]));
+            Assert.False(compiled(rows[4]));
+
+            var items = rows.ToPage(new ListQuery<Contact>
+            {
+                Conditions = [Conditions.SearchInMemory<Contact>([row => row.Name], term)],
+            });
+            var loaded = rows.AsQueryable().ToPage(new ListQuery<Contact> { Conditions = [search] });
+
+            Assert.Equal(["I", "ı"], items.Items.Select(row => row.Name));
+            Assert.Equal(2, items.Total);
+            Assert.Equal(items.Items, loaded.Items);
+            Assert.Equal(items.Total, loaded.Total);
         }
         finally
         {

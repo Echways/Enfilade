@@ -39,21 +39,47 @@ public static class ListQueryExtensions
         return ordered.Skip((int)offset).Take(size);
     }
 
+    /// <summary>
+    /// Loads a filtered page and its total. Stable pagination requires a unique
+    /// effective order. A listing order replaces any previous source ordering.
+    /// </summary>
     public static ListPage<TItem> ToPage<TItem>(this IQueryable<TItem> source, ListQuery<TItem> query)
     {
         var filtered = source.Filter(query);
         return new ListPage<TItem>([.. filtered.Slice(query)], filtered.LongCount());
     }
 
+    /// <summary>
+    /// Loads a filtered page and its total. The unique key breaks ties in the listing sort
+    /// and supplies the entire order when the listing has no sort.
+    /// </summary>
+    public static ListPage<TItem> ToPage<TItem, TKey>(this IQueryable<TItem> source, ListQuery<TItem> query,
+        Expression<Func<TItem, TKey>> uniqueKey)
+    {
+        ArgumentNullException.ThrowIfNull(uniqueKey);
+        var filtered = source.Filter(query);
+        return new ListPage<TItem>([.. filtered.Slice(query, uniqueKey)], filtered.LongCount());
+    }
+
     internal static ListPage<TItem> ToPage<TItem>(this IEnumerable<TItem> source, ListQuery<TItem> query)
     {
-        var conditions = query.Conditions.Select(condition => condition.Compile()).ToArray();
-        IReadOnlyList<TItem> filtered = [.. conditions.Length == 0 ? source : source.Where(item => Matches(conditions, item))];
+        IReadOnlyCollection<TItem> filtered;
+        if (query.Conditions.Count == 0 && query.Order is null && source is IReadOnlyCollection<TItem> items)
+        {
+            filtered = items;
+        }
+        else
+        {
+            var conditions = query.Conditions.Select(condition => condition.Compile()).ToArray();
+            filtered = [.. conditions.Length == 0 ? source : source.Where(item => Matches(conditions, item))];
+        }
+
         var size = Math.Max(1, query.Size);
         var offset = Offset(query.Page, size);
-        return offset >= filtered.Count
-            ? new ListPage<TItem>([], filtered.Count)
-            : new ListPage<TItem>([.. OrderedInMemory(filtered, query).Skip((int)offset).Take(size)], filtered.Count);
+        var total = filtered.Count;
+        return offset >= total
+            ? new ListPage<TItem>([], total)
+            : new ListPage<TItem>([.. OrderedInMemory(filtered, query).Skip((int)offset).Take(size)], total);
     }
 
     private static long Offset(int page, int size) => (Math.Max(1, page) - 1L) * size;

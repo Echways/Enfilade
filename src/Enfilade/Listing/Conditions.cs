@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -14,7 +15,7 @@ internal static class Conditions
 
     public static Expression<Func<TItem, bool>> Search<TItem>(IReadOnlyList<Expression<Func<TItem, string?>>> fields, string term)
     {
-        var lowered = Captured(term.ToLowerInvariant());
+        var lowered = Captured(term.ToLower(CultureInfo.CurrentCulture));
         return AnyField(fields, field => Expression.Call(Expression.Call(field, Lower), Contains, lowered));
     }
 
