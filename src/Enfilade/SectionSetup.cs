@@ -16,6 +16,7 @@ public sealed class SectionSetup
 
     public SectionSetup Badge<TService>(Func<TService, Task<long>> count) where TService : notnull
     {
+        ArgumentNullException.ThrowIfNull(count);
         Counter = services => count(services.GetRequiredService<TService>());
         return this;
     }

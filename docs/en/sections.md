@@ -64,6 +64,7 @@ A section is a routable Razor component. It appears in the navigation in the ord
 | `AddSection<TPage>(title, section => ...)` | Same, with `section.Icon(svg)` and `section.Badge<TService>(service => service.CountAsync())`. |
 | `AddAccountLink(title, href)`           | Adds a link such as "Profile" or "API keys" to the account menu; `title` can be a `Func<string>`. |
 | `AddCaption(string text)`               | Adds a caption above the sections that follow it.                              |
+| `AddPages<OrderDetails>()`            | Adds all routes from the component’s assembly without a menu entry. |
 | `AddPages(Assembly assembly)`           | Adds an assembly's routes without a navigation entry.                          |
 | `AddStylesheet(string path)`            | Links a stylesheet from static assets.                                         |
 | `ShowMessageOf<TException>(message)`    | Shows the message of an exception to the user; see [Error messages](errors.md). |

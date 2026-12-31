@@ -10,6 +10,23 @@ namespace Enfilade.Tests;
 public class EnfiladeBuilderTests
 {
     [Fact]
+    public void Pages_can_be_registered_by_component_without_a_menu_entry()
+    {
+        var options = Build(shell => shell.AddPages<Device>());
+        Assert.Empty(options.Navigation);
+        Assert.Equal([typeof(Device).Assembly], options.Assemblies);
+    }
+
+    [Fact]
+    public void Section_title_is_evaluated_when_read()
+    {
+        var title = "Before";
+        var options = Build(shell => shell.AddSection<Home>(() => title));
+        title = "After";
+        Assert.Equal(title, Assert.IsType<Section>(Assert.Single(options.Navigation)).Title());
+    }
+
+    [Fact]
     public void Section_opens_the_page_at_its_route()
     {
         var section = Assert.IsType<Section>(Assert.Single(Build(shell => shell.AddSection<Clients>(() => "Clients")).Navigation));
