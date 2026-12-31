@@ -61,6 +61,7 @@ public static class EnfiladeServices
     public static IServiceCollection ShowMessageOf<TException>(this IServiceCollection services, Func<TException, string?> message)
         where TException : Exception
     {
+        ArgumentNullException.ThrowIfNull(message);
         services.AddSingleton<IErrorMessage>(new ErrorMessage<TException>(message));
         return services;
     }

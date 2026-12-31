@@ -64,6 +64,7 @@
 | `AddSection<TPage>(title, section => ...)` | То же, с `section.Icon(svg)` и `section.Badge<TService>(service => service.CountAsync())`. |
 | `AddAccountLink(title, href)`           | Добавляет в меню аккаунта ссылку, например «Профиль» или «API-ключи»; `title` может быть `Func<string>`. |
 | `AddCaption(string text)`               | Добавляет заголовок над следующими за ним разделами.                           |
+| `AddPages<OrderDetails>()`            | Добавляет маршруты всей сборки компонента без пункта меню. |
 | `AddPages(Assembly assembly)`           | Добавляет маршруты сборки без пункта навигации.                                |
 | `AddStylesheet(string path)`            | Подключает стили из статических файлов.                                        |
 | `ShowMessageOf<TException>(message)`    | Показывает пользователю сообщение исключения; см. [Сообщения об ошибках](errors.md). |
