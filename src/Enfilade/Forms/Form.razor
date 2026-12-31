@@ -21,7 +21,7 @@
     }
     <div class="form-actions">
         @Actions
-        <Button Submit Busy="_busy">@(Submit ?? EnfiladeText.Save)</Button>
+        <Button Submit Busy="_busy" Disabled="@(!CanSave)">@(Submit ?? EnfiladeText.Save)</Button>
     </div>
 </EditForm>
 @if (_dirty)
@@ -92,12 +92,15 @@
 
     public bool IsDirty => _dirty;
 
+    private bool CanSave => TrySaveAsync is not null || OnSubmit.HasDelegate;
+
     internal bool IsBusy => _busy;
 
     protected override void OnInitialized() => Guard?.Watch(this);
 
     protected override void OnParametersSet()
     {
+        ArgumentNullException.ThrowIfNull(Model);
         if (!ReferenceEquals(_edit?.Model, Model))
         {
             if (_edit is not null)
@@ -119,7 +122,8 @@
     public void Dispose()
     {
         _disposed = true;
-        _edit.OnFieldChanged -= FieldChanged;
+        if (_edit is not null)
+            _edit.OnFieldChanged -= FieldChanged;
         Guard?.Forget(this);
     }
 
@@ -164,7 +168,7 @@
 
     private async Task SubmitAsync(EditContext edit)
     {
-        if (_busy || !Owns(edit) || Guard?.Closing == true)
+        if (!CanSave || _busy || !Owns(edit) || Guard?.Closing == true)
             return;
 
         _busy = true;

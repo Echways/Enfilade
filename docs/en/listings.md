@@ -36,6 +36,8 @@ public async Task<ListPage<Order>> PageAsync(ListQuery<Order> query, Cancellatio
 
 The adapter awaits the page query and filtered count in sequence and passes the cancellation token to both. Pass a unique key that EF Core can translate. The key supplies the sort when the listing has no sort and breaks ties otherwise.
 
+For in-memory collections, call `orders.ToPage(query)` directly on an `IEnumerable<T>`. It reads the source once and applies conditions, sorting and paging locally. Keep database sources typed as `IQueryable<T>` to run the query on the server.
+
 For synchronous `IQueryable` sources, `Filter(query)` applies conditions, `Slice(query)` applies order and pagination, and `ToPage(query)` also returns the count. The paging helpers return an empty slice when the offset exceeds the range accepted by `Skip`. The query also exposes the raw `Page`, `Size`, `Search`, `Sort` and `Filters` for custom stores.
 
 For stable ordering, pass a unique and provider-translatable key to `ToPage(query, row => row.Id)`. It supplies the order when no listing sort is active and breaks ties otherwise. Any active listing sort replaces the ordering supplied by the source. Without a unique key, a selected sort must itself define a total order. Paging also assumes the underlying rows stay stable between requests.

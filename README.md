@@ -41,6 +41,8 @@ An admin panel is mostly the same pages: a table, a form, a few numbers. Enfilad
 ## Installation
 
 ```shell
+dotnet new web -n PanelHost -f net10.0 --no-https
+cd PanelHost
 dotnet add package Enfilade
 ```
 
@@ -50,13 +52,15 @@ Use [Enfilade.Account](https://github.com/Echways/Enfilade/blob/main/docs/en/acc
 
 ## Quick start
 
+Replace `Program.cs` in the new project.
+
 ```csharp
 using Enfilade;
+using PanelHost;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEnfilade(shell => shell.Brand = "Orders")
-    .AddSection<Home>("Home")
     .AddSection<Orders>("Orders");
 
 var app = builder.Build();
@@ -71,14 +75,13 @@ Add the namespaces to `_Imports.razor`:
 @using MudBlazor
 ```
 
-A section is any routable component. A table with search and sorting:
+Create `Orders.razor` in the project root. Search and sorting work with the sample rows below.
 
 ```razor
-@page "/orders"
-@inject OrderStore Store
+@page "/"
 
 <PageHead />
-<Listing TItem="Order" Load="Store.PageAsync" SearchBy="[order => order.Customer]" Sort="-createdAt">
+<Listing TItem="Order" Items="Rows" SearchBy="[order => order.Customer]" Sort="-createdAt">
     <Filters>
         <Search />
     </Filters>
@@ -88,7 +91,24 @@ A section is any routable component. A table with search and sorting:
         <Cell Title="Created" Value="order => order.CreatedAt" Sort />
     </Columns>
 </Listing>
+
+@code {
+    private sealed record Order(string Customer, decimal Total, DateOnly CreatedAt);
+
+    private static readonly Order[] Rows =
+    [
+        new("Anna", 120m, new(2026, 1, 12)),
+        new("Boris", 85m, new(2026, 1, 14)),
+        new("Clara", 250m, new(2026, 1, 13))
+    ];
+}
 ```
+
+```shell
+dotnet run -- --urls http://127.0.0.1:5077
+```
+
+Open [the orders page](http://127.0.0.1:5077).
 
 ![A listing with search, filters, selection and paging](docs/screenshots/orders.png)
 

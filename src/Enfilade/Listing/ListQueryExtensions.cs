@@ -53,8 +53,10 @@ public static class ListQueryExtensions
         return new ListPage<TItem>([.. filtered.Slice(query, uniqueKey)], filtered.LongCount());
     }
 
-    internal static ListPage<TItem> ToPage<TItem>(this IEnumerable<TItem> source, ListQuery<TItem> query)
+    public static ListPage<TItem> ToPage<TItem>(this IEnumerable<TItem> source, ListQuery<TItem> query)
     {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(query);
         IReadOnlyCollection<TItem> filtered;
         if (query.Conditions.Count == 0 && query.Order is null && source is IReadOnlyCollection<TItem> items)
         {
