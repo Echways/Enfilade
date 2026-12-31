@@ -57,6 +57,11 @@ def snippets(language):
             for kind, index in [("csharp", 0), ("razor", 0), ("razor", 1)]]
 
 
+def quick_start(filename):
+    doc = (root / filename).read_text()
+    return re.findall(r"```(?:csharp|razor)\n(.*?)```", doc, re.S)[1:4]
+
+
 with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp)
     shutil.copy(root / "global.json", work)
@@ -83,6 +88,14 @@ with tempfile.TemporaryDirectory() as tmp:
     for path, snippet in zip(files, code, strict=True):
         (host / path).write_text(snippet)
     build(host / "PanelHost.csproj", "Enfilade")
+
+    code = quick_start("README.md")
+    assert code == quick_start("README.ru.md"), "README samples differ"
+    (host / "Pages/Home.razor").unlink()
+    for path, snippet in zip(["Program.cs", "_Imports.razor", "Orders.razor"], code, strict=True):
+        (host / path).write_text(snippet)
+    run(host, "build", "-c", "Release", "--no-restore")
+    verify(host, "PanelHost", False, orders=True)
 
     demo = work / "Enfilade.Account.Demo"
     shutil.copytree(root / "samples" / demo.name, demo,

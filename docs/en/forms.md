@@ -46,6 +46,8 @@ The [Catalogs](components.md#catalogs) example shows how to open a form and refr
 
 `Form` validates with data annotations and accepts one submission at a time, including on Enter and while refreshing. A successful save establishes the submitted snapshot as the baseline. A successful save of the current form reports `Done` and refreshes the page when enabled. The sheet closes with the submitted model if the form has stayed current and has no later edits. Replacing the model invalidates the previous operation's result. Dismissing a sheet returns `null`.
 
+Set `OnSubmit` or `TrySaveAsync` to enable Save. Without a handler, pressing Enter also leaves edits unsaved.
+
 Use `TrySaveAsync` for an explicit result. It receives the submitted model and takes precedence over `OnSubmit`. Return `true` after saving or `false` to leave the form open without reporting success. Copy the values needed for persistence before the first await. A component's legacy `EventCallback` can swallow asynchronous cancellation, which the form cannot recover.
 
 The model is an ordinary class with data annotations:

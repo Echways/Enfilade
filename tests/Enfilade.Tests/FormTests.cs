@@ -14,6 +14,23 @@ public class FormTests : PanelContext
     private IDialogService Dialogs => Services.GetRequiredService<IDialogService>();
 
     [Fact]
+    public void Missing_save_handler_keeps_edits_dirty_even_on_direct_submit()
+    {
+        var form = Render<Form>(p => p.Add(x => x.Model, _draft));
+        _draft.Customer = "Anna";
+        form.Render(p => p.Add(x => x.Model, _draft));
+        Assert.True(form.Find("button[type=submit]").HasAttribute("disabled"));
+        form.Find("form").Submit();
+        Assert.True(form.Instance.IsDirty);
+        Assert.Empty(Snackbar.ShownSnackbars);
+
+        form.Render(p => p.Add(x => x.TrySaveAsync, _ => Task.FromResult(true)));
+        Assert.False(form.Find("button[type=submit]").HasAttribute("disabled"));
+        form.Find("form").Submit();
+        Assert.False(form.Instance.IsDirty);
+    }
+
+    [Fact]
     public void Invalid_model_is_not_submitted()
     {
         var saved = false;

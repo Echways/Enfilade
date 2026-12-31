@@ -49,7 +49,7 @@ def account(page, base):
     page.get_by_text("EF-from-sqlite", exact=True).first.wait_for()
 
 
-def verify(folder, name, demo):
+def verify(folder, name, demo, *, orders=False):
     log = folder / "server.log"
     env = dict(os.environ, DOTNET_ENVIRONMENT="Development", ASPNETCORE_ENVIRONMENT="Development")
     env["Logging__LogLevel__Microsoft.Hosting.Lifetime"] = "Information"
@@ -70,6 +70,13 @@ def verify(folder, name, demo):
             page.set_default_timeout(20000)
             if demo:
                 account(page, base)
+            elif orders:
+                visit(page, "/")
+                page.get_by_text("Boris", exact=True).first.wait_for()
+                page.locator('input[type="search"]').first.fill("anna")
+                page.wait_for_url(re.compile(r"[?&]q=anna(&|$)"))
+                page.get_by_text("Boris", exact=True).first.wait_for(state="hidden")
+                page.get_by_text("Anna", exact=True).first.wait_for()
             else:
                 visit(page, "/")
                 page.get_by_text("The navigation, the theme").first.wait_for()
